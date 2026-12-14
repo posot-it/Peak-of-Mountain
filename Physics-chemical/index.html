@@ -233,98 +233,13 @@
         const { th, tc, stage, stageName, curV, curP, eff, pistonX } = p;
         const gasHue = stage === 1 ? "#EF4444" : stage === 2 ? "#F59E0B" : stage === 3 ? "#0EA5E9" : "#0F766E";
         return (
-          <div className="bg-white border border-slate-200 rounded-xl p-5">
-            <HeaderBar
-              tag="실험 상황 물리 도식 · 카르노 가역 피스톤 열기관"
-              title={stageName}
-              btnText={isPlaying ? "순환 일시정지" : "순환 재생"}
+          <PhysicalSchematic
+              moduleId="1A"
+              isPlaying={isPlaying}
+              setIsPlaying={setIsPlaying}
+              tick={tick}
+              p={{ th, tc, stage, stageName, curV, curP, eff, pistonX }}
             />
-            <svg viewBox="0 0 600 165" className="w-full h-auto bg-slate-50 rounded-lg border border-slate-200/80">
-              <defs>
-                <linearGradient id="cylWall" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#CBD5E1" />
-                  <stop offset="50%" stopColor="#F8FAFC" />
-                  <stop offset="100%" stopColor="#94A3B8" />
-                </linearGradient>
-                <linearGradient id="pistonMetal" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#334155" />
-                  <stop offset="50%" stopColor="#64748B" />
-                  <stop offset="100%" stopColor="#1E293B" />
-                </linearGradient>
-                <pattern id="adiabaticHatch" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
-                  <line x1="0" y1="0" x2="0" y2="6" stroke="#64748B" strokeWidth="2" />
-                </pattern>
-              </defs>
-
-              {/* 좌측 열원 / 단열 마개 */}
-              <rect x="18" y="24" width="76" height="116" rx="8"
-                fill={stage === 1 ? "#FEE2E2" : stage === 3 ? "#E0F2FE" : "url(#adiabaticHatch)"}
-                stroke={stage === 1 ? "#DC2626" : stage === 3 ? "#0284C7" : "#475569"}
-                strokeWidth="2"
-              />
-              <rect x="26" y="46" width="60" height="72" rx="6" fill="#FFFFFF" fillOpacity="0.92" />
-              <text x="56" y="68" textAnchor="middle" fontSize="11" fontWeight="800"
-                fill={stage === 1 ? "#B91C1C" : stage === 3 ? "#0369A1" : "#334155"}>
-                {stage === 1 ? "고온 열원" : stage === 3 ? "저온 열원" : "단열 차폐"}
-              </text>
-              <text x="56" y="86" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0F172A" className="font-mono-num">
-                {stage === 1 ? `${th} K` : stage === 3 ? `${tc} K` : "δQ = 0"}
-              </text>
-              <text x="56" y="104" textAnchor="middle" fontSize="9.5" fill="#64748B">
-                {stage === 1 ? "등온 열흡수" : stage === 3 ? "등온 열방출" : "외부 열차단"}
-              </text>
-
-              {/* 열전달 파형 화살표 */}
-              {(stage === 1 || stage === 3) && (
-                <g>
-                  {[58, 82, 106].map((yy, idx) => (
-                    <g key={idx}>
-                      <line x1={stage === 1 ? 97 : 121} y1={yy} x2={stage === 1 ? 119 : 99} y2={yy}
-                        stroke={stage === 1 ? "#DC2626" : "#0284C7"} strokeWidth="2.2" />
-                      <polygon
-                        points={stage === 1 ? `123,${yy} 116,${yy - 3.5} 116,${yy + 3.5}` : `95,${yy} 102,${yy - 3.5} 102,${yy + 3.5}`}
-                        fill={stage === 1 ? "#DC2626" : "#0284C7"}
-                      />
-                    </g>
-                  ))}
-                </g>
-              )}
-
-              {/* 실린더 외벽 상/하 */}
-              <rect x="124" y="26" width="248" height="8" fill="url(#cylWall)" stroke="#475569" strokeWidth="1" />
-              <rect x="124" y="130" width="248" height="8" fill="url(#cylWall)" stroke="#475569" strokeWidth="1" />
-              <rect x="124" y="34" width="4" height="96" fill="#475569" />
-
-              {/* 내부 기체 챔버 & 탄성 반사 입자 */}
-              <rect x="128" y="34" width={Math.max(14, pistonX - 128)} height="96" fill={gasHue} fillOpacity="0.14" />
-              {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
-                const wSpan = Math.max(18, pistonX - 140);
-                const spd = stage <= 2 ? 0.09 : 0.055;
-                const gx = 134 + Math.abs(Math.sin(tick * spd + i * 1.3)) * wSpan;
-                const gy = 44 + Math.abs(Math.cos(tick * (spd * 1.15) + i * 1.9)) * 76;
-                return <circle key={i} cx={gx} cy={gy} r="3.8" fill={gasHue} />;
-              })}
-
-              {/* 피스톤 헤드 & 커넥팅 로드 */}
-              <rect x={pistonX} y="34" width="16" height="96" rx="2" fill="url(#pistonMetal)" />
-              <line x1={pistonX + 5} y1="36" x2={pistonX + 5} y2="128" stroke="#94A3B8" strokeWidth="1.2" />
-              <line x1={pistonX + 11} y1="36" x2={pistonX + 11} y2="128" stroke="#94A3B8" strokeWidth="1.2" />
-              <rect x={pistonX + 16} y="77" width={385 - pistonX} height="10" rx="3" fill="#64748B" />
-              <circle cx="398" cy="82" r="9" fill="#CBD5E1" stroke="#334155" strokeWidth="2" />
-
-              {/* 우측 실시간 계측 패널 */}
-              <g transform="translate(418, 24)">
-                <rect x="0" y="0" width="164" height="116" rx="8" fill="#FFFFFF" stroke="#CBD5E1" />
-                <text x="12" y="21" fontSize="10.5" fontWeight="700" fill="#0F172A">실시간 상태 계측</text>
-                <text x="12" y="42" fontSize="11" fill="#334155" className="font-mono-num">부피 V = {curV.toFixed(2)} L</text>
-                <text x="12" y="60" fontSize="11" fill="#334155" className="font-mono-num">압력 P = {curP.toFixed(1)} bar</text>
-                <text x="12" y="78" fontSize="11" fill="#0F766E" fontWeight="700" className="font-mono-num">카르노 효율 {(eff * 100).toFixed(1)}%</text>
-                <text x="12" y="98" fontSize="9.5" fill="#64748B">
-                  {stage <= 2 ? "기체가 외부로 일 수행 (+W)" : "외부가 기체를 압축 (-W)"}
-                </text>
-              </g>
-            </svg>
-          </div>
         );
       }
 
@@ -779,6 +694,11 @@
       // 공통 애니메이션 프레임 상태
       const [isPlaying, setIsPlaying] = useState(true);
       const [tick, setTick] = useState(0);
+      const [isPlaying, setIsPlaying] = useState(true);
+      const [tick, setTick] = useState(0);
+      const [carnotSubTab, setCarnotSubTab] = useState("PV");
+      const [vdwGas, setVdwGas] = useState("CO2");
+      const [boxSubTab, setBoxSubTab] = useState("WAVE");
 
       useEffect(() => {
         if (!isPlaying) return;
@@ -1002,6 +922,19 @@
               <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
                 <h4 className="text-sm font-bold text-slate-900">조작 변수 (1 mol 이상기체 기준)</h4>
                 <div>
+                  <div className="flex flex-wrap gap-1.5 mb-3">
+                  {Object.entries(GAS_PRESETS_VDW).map(([key, info]) => (
+                    <button
+                      key={key}
+                      onClick={() => setVdwGas(key)}
+                      className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors ${
+                        vdwGas === key ? "bg-teal-700 text-white border-teal-700" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                      }`}
+                    >
+                      {info.label}
+                    </button>
+                  ))}
+                </div>
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-slate-600 font-medium">고온 열원 온도 (T_H)</span>
                     <span className="font-mono-num font-bold text-rose-600">{th} K</span>
@@ -1049,41 +982,69 @@
               </div>
 
               <div className="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-5">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-bold text-slate-900">카르노 순환 P–V 다이어그램</span>
-                  <span className="text-xs text-slate-500">폐곡선 내부 면적 = |W_net|</span>
+               <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-bold text-slate-900">
+                    {carnotSubTab === "PV" ? "카르노 순환 P–V 다이어그램" : "카르노 순환 T–S (온도–엔트로피) 선도"}
+                  </span>
+                  <div className="inline-flex rounded-lg border border-slate-200 p-0.5 bg-slate-50 text-xs">
+                    <button
+                      onClick={() => setCarnotSubTab("PV")}
+                      className={`px-2.5 py-1 rounded-md font-medium ${carnotSubTab === "PV" ? "bg-white text-teal-700 shadow-sm" : "text-slate-600"}`}
+                    >
+                      P–V 선도
+                    </button>
+                    <button
+                      onClick={() => setCarnotSubTab("TS")}
+                      className={`px-2.5 py-1 rounded-md font-medium ${carnotSubTab === "TS" ? "bg-white text-teal-700 shadow-sm" : "text-slate-600"}`}
+                    >
+                      T–S 선도
+                    </button>
+                  </div>
                 </div>
+                
                 <svg viewBox="0 0 400 235" className="w-full h-auto">
-                  {/* 그리드 & 축 */}
                   <line x1="55" y1="205" x2="375" y2="205" stroke="#94A3B8" strokeWidth="1.5" />
                   <line x1="55" y1="25" x2="55" y2="205" stroke="#94A3B8" strokeWidth="1.5" />
-                  <text x="215" y="227" textAnchor="middle" fontSize="11" fill="#475569">부피 V (L)</text>
-                  <text x="18" y="115" textAnchor="middle" fontSize="11" fill="#475569" transform="rotate(-90 18 115)">압력 P (bar)</text>
-
-                  {/* 순환 면적 음영 */}
-                  <polygon points={polyPts} fill="#0F766E" fillOpacity="0.12" />
-
-                  {/* 4개 경로 곡선 */}
-                  <polyline points={path12} fill="none" stroke="#DC2626" strokeWidth="2.5" />
-                  <polyline points={path23} fill="none" stroke="#D97706" strokeWidth="2.5" strokeDasharray="4 2" />
-                  <polyline points={path34} fill="none" stroke="#0284C7" strokeWidth="2.5" />
-                  <polyline points={path41} fill="none" stroke="#0F766E" strokeWidth="2.5" strokeDasharray="4 2" />
-
-                  {/* 꼭짓점 1,2,3,4 */}
-                  {[
-                    { v: V1, p: P1, label: "1" },
-                    { v: V2, p: P2, label: "2" },
-                    { v: V3, p: P3, label: "3" },
-                    { v: V4, p: P4, label: "4" }
-                  ].map((pt) => (
-                    <g key={pt.label}>
-                      <circle cx={mapX(pt.v)} cy={mapY(pt.p)} r="3.5" fill="#0F172A" />
-                      <text x={mapX(pt.v) + 5} y={mapY(pt.p) - 5} fontSize="10.5" fontWeight="700" fill="#0F172A">{pt.label}</text>
-                    </g>
-                  ))}
-
-                  {/* 실시간 모션 상태 마커 */}
-                  <circle cx={mapX(curV)} cy={mapY(curP)} r="6" fill={stageColor} stroke="#FFFFFF" strokeWidth="2" />
+                  {carnotSubTab === "PV" ? (
+                    <>
+                      <text x="215" y="227" textAnchor="middle" fontSize="11" fill="#475569">부피 V (L)</text>
+                      <text x="18" y="115" textAnchor="middle" fontSize="11" fill="#475569" transform="rotate(-90 18 115)">압력 P (bar)</text>
+                      <polygon points={polyPts} fill="#0F766E" fillOpacity="0.12" />
+                      <polyline points={path12} fill="none" stroke="#DC2626" strokeWidth="2.5" />
+                      <polyline points={path23} fill="none" stroke="#D97706" strokeWidth="2.5" strokeDasharray="4 2" />
+                      <polyline points={path34} fill="none" stroke="#0284C7" strokeWidth="2.5" />
+                      <polyline points={path41} fill="none" stroke="#0F766E" strokeWidth="2.5" strokeDasharray="4 2" />
+                      {[
+                        { v: V1, p: P1, label: "1" }, { v: V2, p: P2, label: "2" },
+                        { v: V3, p: P3, label: "3" }, { v: V4, p: P4, label: "4" }
+                      ].map((pt) => (
+                        <g key={pt.label}>
+                          <circle cx={mapX(pt.v)} cy={mapY(pt.p)} r="3.5" fill="#0F172A" />
+                          <text x={mapX(pt.v) + 5} y={mapY(pt.p) - 5} fontSize="10.5" fontWeight="700" fill="#0F172A">{pt.label}</text>
+                        </g>
+                      ))}
+                      <circle cx={mapX(curV)} cy={mapY(curP)} r="6" fill={stageColor} stroke="#FFFFFF" strokeWidth="2" />
+                    </>
+                  ) : (
+                    (() => {
+                      const dS = R * Math.log(vRatio);
+                      const xL = 110, xR = 110 + Math.min(220, dS * 18);
+                      const yH = 205 - (th / 950) * 170;
+                      const yC = 205 - (tc / 950) * 170;
+                      return (
+                        <>
+                          <text x="215" y="227" textAnchor="middle" fontSize="11" fill="#475569">엔트로피 S (J/K)</text>
+                          <text x="18" y="115" textAnchor="middle" fontSize="11" fill="#475569" transform="rotate(-90 18 115)">절대온도 T (K)</text>
+                          <rect x={xL} y={yH} width={xR - xL} height={yC - yH} fill="#0F766E" fillOpacity="0.14" stroke="#0F766E" strokeWidth="2.2" />
+                          <line x1={xL} y1={yH} x2={xR} y2={yH} stroke="#DC2626" strokeWidth="3" />
+                          <line x1={xL} y1={yC} x2={xR} y2={yC} stroke="#0284C7" strokeWidth="3" />
+                          <text x={(xL + xR) / 2} y={yH - 7} textAnchor="middle" fontSize="10" fontWeight="700" fill="#DC2626">1→2 등온 (T_H = {th} K, ΔS = +{dS.toFixed(2)} J/K)</text>
+                          <text x={(xL + xR) / 2} y={yC + 14} textAnchor="middle" fontSize="10" fontWeight="700" fill="#0284C7">3→4 등온 (T_C = {tc} K, ΔS = -{dS.toFixed(2)} J/K)</text>
+                          <text x={(xL + xR) / 2} y={(yH + yC) / 2 + 4} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#0F766E">직사각형 면적 = ∮TdS = |W_net|</text>
+                        </>
+                      );
+                    })()
+                  )}
                 </svg>
                 <div className="flex flex-wrap gap-3 text-[11px] text-slate-600 mt-1">
                   <span className="flex items-center gap-1"><span className="w-3 h-0.5 bg-rose-600 inline-block"></span>1→2 등온 팽창 (T_H)</span>
@@ -1128,8 +1089,7 @@
       /* ================= 1B: 반데르발스 상태방정식 ================= */
       if (moduleId === "1B") {
         // CO2 파라미터: a = 3.640 L^2 bar / mol^2, b = 0.04267 L/mol
-        const a = 3.64;
-        const b = 0.04267;
+        const { a, b } = GAS_PRESETS_VDW[vdwGas];
         const R = 0.083145; // L bar / (K mol)
         const Tc = (8 * a) / (27 * R * b); // ~ 304.2 K
         const Pc = a / (27 * b * b); // ~ 73.8 bar
@@ -1169,20 +1129,13 @@
         return (
           <div className="space-y-6">
             {/* 1. 실험 상황 물리 도식 & 모션 */}
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-teal-700">실험 상황 물리 도식 · 실제 기체 분자 상호작용 (CO₂ 모델)</span>
-                  <h3 className="text-base font-bold text-slate-900 mt-0.5">
-                    {vdwT < Tc ? "임계온도 이하 (T < T_c): 분자간 인력 우세 및 액화 가능 구간" : "초임계/고온 영역 (T ≥ T_c): 반발력·배제부피 효과 지배"}
-                  </h3>
-                </div>
-                <button onClick={() => setIsPlaying(!isPlaying)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700">
-                  <Icon name={isPlaying ? "pause" : "play"} className="w-3.5 h-3.5" />
-                  {isPlaying ? "모션 일시정지" : "모션 재생"}
-                </button>
-              </div>
+            <PhysicalSchematic
+              moduleId="1B"
+              isPlaying={isPlaying}
+              setIsPlaying={setIsPlaying}
+              tick={tick}
+              p={{ vdwT, vdwVm, Tc, a, b, zFactor, chamberWidth }}
+            />
 
               <svg viewBox="0 0 560 150" className="w-full h-auto bg-slate-50/70 rounded-lg border border-slate-200/80">
                 {/* 압축 실린더 */}
@@ -1408,20 +1361,13 @@
         return (
           <div className="space-y-6">
             {/* 1. 실험 상황 물리 도식 & 모션 */}
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-teal-700">실험 상황 물리 도식 · 기체 분자 열운동 및 반응 장벽 돌파</span>
-                  <h3 className="text-base font-bold text-slate-900 mt-0.5">
-                    온도 {mbT} K · 분자량 {mbM} g/mol 환경에서 유효 충돌 분율 {(fracAbove * 100).toFixed(1)}%
-                  </h3>
-                </div>
-                <button onClick={() => setIsPlaying(!isPlaying)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700">
-                  <Icon name={isPlaying ? "pause" : "play"} className="w-3.5 h-3.5" />
-                  {isPlaying ? "모션 일시정지" : "모션 재생"}
-                </button>
-              </div>
+            <PhysicalSchematic
+              moduleId="2A"
+              isPlaying={isPlaying}
+              setIsPlaying={setIsPlaying}
+              tick={tick}
+              p={{ mbT, mbM, vBarrier, fracAbove, vp, vavg, vrms }}
+            />
 
               <svg viewBox="0 0 560 145" className="w-full h-auto bg-slate-50/70 rounded-lg border border-slate-200/80">
                 <rect x="20" y="18" width="320" height="108" rx="6" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.5" />
