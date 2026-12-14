@@ -1,0 +1,3461 @@
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import {
+  FlaskConical,
+  Sun,
+  Moon,
+  Award,
+  CheckCircle2,
+  Circle,
+  Play,
+  Pause,
+  RotateCcw,
+  BookOpen,
+  Sliders,
+  Activity,
+  Microscope,
+  Layers,
+  Zap,
+  Sparkles,
+  ChevronRight,
+  X,
+  Info,
+  AlertTriangle
+} from 'lucide-react';
+
+// ============================================================================
+// 1. 공통 유틸리티 및 수학/화학 상수
+// ============================================================================
+
+const Kw = 1.0e-14;
+
+// 가우시안 함수 (크로마토그램, 스펙트럼용)
+function gaussian(x, mu, sigma, height) {
+  return height * Math.exp(-0.5 * Math.pow((x - mu) / sigma, 2));
+}
+
+// ============================================================================
+// 2. 교재 핵심 수식 데이터 (Harris 9th Ed.)
+// ============================================================================
+
+const EQUATIONS_DB = {
+  '1A': {
+    chapter: 'Harris Ch. 9 & 11 · 다양성자 산-염기 평형',
+    title: '분율 조성식 (Fractional Composition) & 완충 용액',
+    formulas: [
+      {
+        label: '3양성자산 분율 조성 (α₀ ~ α₃)',
+        tex: 'α₀ = [H⁺]³ / D,  α₁ = [H⁺]²K₁ / D,  α₂ = [H⁺]K₁K₂ / D,  α₃ = K₁K₂K₃ / D',
+        sub: 'D = [H⁺]³ + [H⁺]²K₁ + [H⁺]K₁K₂ + K₁K₂K₃'
+      },
+      {
+        label: 'Henderson-Hasselbalch 방정식',
+        tex: 'pH = pKₐ + log₁₀([A⁻] / [HA])',
+        sub: '반당량점(Half-equivalence point)에서는 [HA] = [A⁻] 이므로 pH = pKₐ'
+      }
+    ],
+    variables: [
+      { sym: 'αᵢ', desc: '전체 화학종 농도(F) 중 i번 탈양성자화된 화학종이 차지하는 몰분율 (∑αᵢ = 1)' },
+      { sym: 'K₁, K₂, K₃', desc: '단계별 산 해리 평형상수 (pKₐ = -log₁₀Kₐ)' },
+      { sym: 'Vₑq', desc: '당량점 부피: n번째 당량점은 n × (Cₐ·Vₐ / C_NaOH)' }
+    ]
+  },
+  '1B': {
+    chapter: 'Harris Ch. 5 · 검정법 (Calibration Methods)',
+    title: '표준물 첨가법 (Standard Addition)',
+    formulas: [
+      {
+        label: '미지 시료 + 표준물 혼합 신호 비례식',
+        tex: 'I_X / (I_{X+S}) = (V_X · C_X) / (V_X · C_X + V_S · C_S)',
+        sub: 'x절편 외삽 (I = 0):  C_X = - (V_S,0 · C_S) / V_X'
+      }
+    ],
+    variables: [
+      { sym: 'C_X, V_X', desc: '미지 시료의 원래 농도 및 취한 부피' },
+      { sym: 'C_S, V_S', desc: '첨가한 표준 용액의 농도 및 누적 첨가 부피' },
+      { sym: '매트릭스 효과', desc: '시료 내 공존 성분이 감응도(기울기 m)를 변화시켜 외부 검정곡선 오차를 유발' }
+    ]
+  },
+  '2A': {
+    chapter: 'Harris Ch. 18 & 20 · 분광광도법',
+    title: 'Beer-Lambert 법칙과 직선성 이탈',
+    formulas: [
+      {
+        label: '투광도(T)와 흡광도(A)',
+        tex: 'T = P / P₀,    A = -log₁₀(T) = ε · b · c',
+        sub: '다색광 편차: A_obs = -log₁₀[ (P₀₁·10^(-ε₁bc) + P₀₂·10^(-ε₂bc)) / (P₀₁ + P₀₂) ]'
+      }
+    ],
+    variables: [
+      { sym: 'ε', desc: '몰흡광계수 (M⁻¹·cm⁻¹), 특정 파장 λ에서 물질 고유의 빛 흡수 세기' },
+      { sym: 'b, c', desc: '큐벳 광경로 길이(보통 1.00 cm) 및 흡수 화학종의 몰농도(M)' },
+      { sym: '기기·화학적 편차', desc: '슬릿 폭이 넓거나(다색광/미광) 고농도에서 회합·해리 평형이 이동하면 음의 편차 발생' }
+    ]
+  },
+  '2B': {
+    chapter: 'Harris Ch. 20 · FT-IR 분광법',
+    title: '마이컬슨 간섭계와 푸리에 변환 (FT)',
+    formulas: [
+      {
+        label: '광경로차(OPD, δ)와 인터페로그램 I(δ)',
+        tex: 'δ = 2 · Δx,    I(δ) = ∫ B(ν̃) · cos(2π · ν̃ · δ) dν̃',
+        sub: '모든 파수(ν̃)의 코사인파가 δ = 0 (ZPD)에서 보강 간섭(Centerburst) 형성'
+      }
+    ],
+    variables: [
+      { sym: 'Δx, δ', desc: '이동 거울의 변위(Δx) 및 왕복에 의한 총 광경로차(δ = 2Δx)' },
+      { sym: 'ν̃', desc: '파수 (Wavenumber, cm⁻¹ = 1/λ), 분자 진동 에너지에 비례' },
+      { sym: 'Fellgett 이점', desc: '단색화장치 없이 전 파장 영역을 동시에 검출하여 S/N 비가 비약적으로 향상' }
+    ]
+  },
+  '3A': {
+    chapter: 'Harris Ch. 23 & 25 · 크로마토그래피 원리 & HPLC',
+    title: 'Van Deemter 방정식과 분리능 (Resolution)',
+    formulas: [
+      {
+        label: '이론단 높이 (Plate Height, H)',
+        tex: 'H = A + B / u + C · u,    N = L / H = 16(t_R / w)²',
+        sub: 'A: 소용돌이 확산,  B/u: 세로 확산,  C·u: 물질전달 저항'
+      },
+      {
+        label: '분리능 방정식 (Purnell Equation)',
+        tex: 'R_s = (√N / 4) · ((α - 1) / α) · (k₂ / (1 + k₂))',
+        sub: '바탕선 분리(Baseline separation) 기준: R_s ≥ 1.5'
+      }
+    ],
+    variables: [
+      { sym: 'u', desc: '이동상 선속도 (cm/s), 최적 유속 u_opt = √(B/C) 에서 H가 최소(N 최대)' },
+      { sym: 'k, α', desc: '머무름 인자 k = (t_R - t₀)/t₀, 선택성 인자 α = k₂/k₁ (α > 1)' },
+      { sym: '기울기 용리', desc: '유기용매 비율(φ)을 시간에 따라 증가시켜 일반 용리 문제(General Elution Problem) 해결' }
+    ]
+  },
+  '3B': {
+    chapter: 'Harris Ch. 24 · 기체 크로마토그래피 (GC)',
+    title: '승온 분석 (Temperature Programming)',
+    formulas: [
+      {
+        label: '온도와 머무름 인자(k)의 관계',
+        tex: 'ln k = -ΔH° / (RT) + ΔS° / R - ln β',
+        sub: '컬럼 온도가 약 30°C 상승할 때마다 머무름 인자 k는 대략 절반(1/2)으로 감소'
+      }
+    ],
+    variables: [
+      { sym: 'T_init, T_final', desc: '초기 오븐 온도(저비점 분리) 및 최종 오븐 온도(고비점 용출)' },
+      { sym: 'Ramp (°C/min)', desc: '승온 속도: 고비점 성분의 피크 퍼짐을 막고 전체 분석 시간을 단축' },
+      { sym: 'β', desc: '컬럼 상비(Phase ratio, V_M / V_S)' }
+    ]
+  },
+  '4A': {
+    chapter: 'Harris Ch. 22 · 질량분석법 (Mass Spectrometry)',
+    title: '사중극자(Quadrupole) 질량 필터 방정식',
+    formulas: [
+      {
+        label: '전극 인가 전위와 Mathieu 안정 조건',
+        tex: 'Φ(t) = ±(U + V · cos(ωt))',
+        sub: '공명 질량 대 전하비:  m/z ∝ V / (ω² · r₀²)'
+      }
+    ],
+    variables: [
+      { sym: 'U, V', desc: '사중극자 막대에 가해지는 직류(DC) 전압 U와 고주파 교류(RF) 진폭 V' },
+      { sym: 'U / V 비율', desc: 'Mathieu 안정도 다이어그램의 꼭짓점에 가까울수록 분해능(Resolution) 증가, 감도 감소' },
+      { sym: 'm/z', desc: '이온의 질량 대 전하비 (Mass-to-charge ratio)' }
+    ]
+  },
+  '4B': {
+    chapter: 'Harris Ch. 17 · 전압전류법 (Voltammetry)',
+    title: 'Randles-Sevcik 방정식 (순환전압전류법)',
+    formulas: [
+      {
+        label: '가역 계의 봉우리 전류 (Peak Current)',
+        tex: 'i_p = (2.69 × 10⁵) · n^(3/2) · A · D^(1/2) · C · ν^(1/2)',
+        sub: '25°C 기준 가역 계 봉우리 전위차: ΔE_p = |E_pa - E_pc| ≈ 59.2 / n  (mV)'
+      }
+    ],
+    variables: [
+      { sym: 'ν', desc: '전위 주사 속도 (Scan rate, V/s), i_p는 √ν에 정비례 (확산 지배 증명)' },
+      { sym: 'n, A, D, C', desc: '이동 전자 수(n), 전극 면적(A), 확산 계수(D), 벌크 농도(C)' },
+      { sym: 'E°′', desc: '형식 전위 (Formal potential) ≈ (E_pa + E_pc) / 2' }
+    ]
+  }
+};
+
+// ============================================================================
+// 3. 제1실 모듈 1A: 다양성자 산-염기 적정 & 분율 조성(α) 연동기
+// ============================================================================
+
+const ACID_SYSTEMS = {
+  H3PO4: {
+    name: '인산 (H₃PO₄)',
+    formula: 'H₃PO₄',
+    n: 3,
+    pKas: [2.15, 7.20, 12.35],
+    species: ['H₃PO₄', 'H₂PO₄⁻', 'HPO₄²⁻', 'PO₄³⁻'],
+    colors: ['#f43f5e', '#f59e0b', '#10b981', '#3b82f6'],
+    conc: 0.10, // M
+    vol: 10.0   // mL -> eq points at 10, 20, 30 mL with 0.10 M NaOH
+  },
+  H2CO3: {
+    name: '탄산 (H₂CO₃)',
+    formula: 'H₂CO₃',
+    n: 2,
+    pKas: [6.35, 10.33],
+    species: ['H₂CO₃', 'HCO₃⁻', 'CO₃²⁻'],
+    colors: ['#f59e0b', '#10b981', '#6366f1'],
+    conc: 0.10,
+    vol: 12.0   // eq points at 12, 24 mL
+  },
+  GLYCINE: {
+    name: '글리신 (Glycine, H₂Gly⁺)',
+    formula: 'H₂Gly⁺',
+    n: 2,
+    pKas: [2.35, 9.78],
+    species: ['H₂Gly⁺', 'HGly (양쪽성)', 'Gly⁻'],
+    colors: ['#ec4899', '#14b8a6', '#8b5cf6'],
+    conc: 0.10,
+    vol: 15.0   // eq points at 15, 30 mL
+  }
+};
+
+function computeAlphas(pH, pKas) {
+  const H = Math.pow(10, -pH);
+  const Ks = pKas.map((p) => Math.pow(10, -p));
+  if (Ks.length === 3) {
+    const [K1, K2, K3] = Ks;
+    const D = H * H * H + H * H * K1 + H * K1 * K2 + K1 * K2 * K3;
+    return [
+      (H * H * H) / D,
+      (H * H * K1) / D,
+      (H * K1 * K2) / D,
+      (K1 * K2 * K3) / D
+    ];
+  } else {
+    const [K1, K2] = Ks;
+    const D = H * H + H * K1 + K1 * K2;
+    return [(H * H) / D, (H * K1) / D, (K1 * K2) / D];
+  }
+}
+
+// 전하 균형식으로부터 주어진 NaOH 부피 Vb에서의 pH 이분법 계산
+function solvePolyproticPH(acidKey, Vb) {
+  const sys = ACID_SYSTEMS[acidKey];
+  const Ca = sys.conc;
+  const Va = sys.vol;
+  const Cb = 0.10;
+  const Vtot = Va + Vb;
+  const F_acid = (Ca * Va) / Vtot;
+  const C_Na = (Cb * Vb) / Vtot;
+
+  // 글리신은 초기 형태가 H2Gly+ Cl- 이므로 구경꾼 음이온 Cl- = F_acid 존재
+  const isCationicAcid = acidKey === 'GLYCINE';
+
+  let low = 0.0;
+  let high = 14.0;
+  for (let iter = 0; iter < 60; iter++) {
+    const mid = 0.5 * (low + high);
+    const H = Math.pow(10, -mid);
+    const OH = Kw / H;
+    const alphas = computeAlphas(mid, sys.pKas);
+
+    let netSpeciesCharge = 0;
+    if (isCationicAcid) {
+      // +1 * a0 + 0 * a1 - 1 * a2 - 1(Cl-)
+      netSpeciesCharge = F_acid * (1 * alphas[0] + 0 * alphas[1] - 1 * alphas[2] - 1);
+    } else if (sys.n === 3) {
+      netSpeciesCharge = F_acid * (-1 * alphas[1] - 2 * alphas[2] - 3 * alphas[3]);
+    } else {
+      netSpeciesCharge = F_acid * (-1 * alphas[1] - 2 * alphas[2]);
+    }
+
+    // Charge balance: [H+] + [Na+] + netSpeciesCharge - [OH-] = 0
+    const f = H + C_Na + netSpeciesCharge - OH;
+    if (f > 0) {
+      low = mid; // H+ 너무 많음 -> pH 올려야 함
+    } else {
+      high = mid;
+    }
+  }
+  return 0.5 * (low + high);
+}
+
+function getIndicatorColor(pH, indicator) {
+  if (indicator === 'UNIVERSAL') {
+    if (pH < 3) return 'rgba(239, 68, 68, 0.45)';
+    if (pH < 5) return 'rgba(249, 115, 22, 0.42)';
+    if (pH < 6.5) return 'rgba(234, 179, 8, 0.40)';
+    if (pH < 7.8) return 'rgba(34, 197, 94, 0.38)';
+    if (pH < 9.5) return 'rgba(6, 182, 212, 0.40)';
+    if (pH < 11.5) return 'rgba(59, 130, 246, 0.44)';
+    return 'rgba(139, 92, 246, 0.48)';
+  }
+  if (indicator === 'PHENOLPHTHALEIN') {
+    if (pH < 8.2) return 'rgba(226, 232, 240, 0.22)';
+    if (pH > 10.0) return 'rgba(236, 72, 153, 0.52)';
+    const t = (pH - 8.2) / 1.8;
+    return `rgba(236, 72, 153, ${(0.1 + t * 0.42).toFixed(2)})`;
+  }
+  // BTB
+  if (pH < 6.0) return 'rgba(250, 204, 21, 0.45)';
+  if (pH > 7.6) return 'rgba(37, 99, 235, 0.46)';
+  return 'rgba(16, 185, 129, 0.44)';
+}
+
+function Module1ATitration({ dark, onMissionUpdate }) {
+  const [acidKey, setAcidKey] = useState('H3PO4');
+  const [vb, setVb] = useState(10.0);
+  const [indicator, setIndicator] = useState('UNIVERSAL');
+  const [playing, setPlaying] = useState(false);
+
+  const sys = ACID_SYSTEMS[acidKey];
+  const currentPH = useMemo(() => solvePolyproticPH(acidKey, vb), [acidKey, vb]);
+  const currentAlphas = useMemo(() => computeAlphas(currentPH, sys.pKas), [currentPH, sys]);
+
+  // 자동 적정 재생
+  useEffect(() => {
+    if (!playing) return;
+    const id = setInterval(() => {
+      setVb((prev) => {
+        if (prev >= 40) {
+          setPlaying(false);
+          return 40;
+        }
+        return Number((prev + 0.25).toFixed(2));
+      });
+    }, 60);
+    return () => clearInterval(id);
+  }, [playing]);
+
+  // 미션 체크: 인산(H3PO4) 제2 반당량점(pH ≈ 7.20, Vb ≈ 15.0 mL)에서 H2PO4- 와 HPO4^2- 동일 비율 달성
+  useEffect(() => {
+    if (
+      acidKey === 'H3PO4' &&
+      Math.abs(currentPH - 7.20) <= 0.15 &&
+      Math.abs(currentAlphas[1] - currentAlphas[2]) <= 0.08
+    ) {
+      onMissionUpdate('m1');
+    }
+  }, [acidKey, currentPH, currentAlphas, onMissionUpdate]);
+
+  // 적정 곡선 사전 계산
+  const titrationPoints = useMemo(() => {
+    const pts = [];
+    for (let v = 0; v <= 40; v += 0.4) {
+      pts.push({ v, pH: solvePolyproticPH(acidKey, v) });
+    }
+    return pts;
+  }, [acidKey]);
+
+  // 분율 조성 곡선 사전 계산
+  const alphaCurvePoints = useMemo(() => {
+    const pts = [];
+    for (let p = 0; p <= 14; p += 0.2) {
+      pts.push({ pH: p, alphas: computeAlphas(p, sys.pKas) });
+    }
+    return pts;
+  }, [sys]);
+
+  // 비커 내부 입자 분포 (총 36개 입자를 α 비율대로 배분)
+  const beakerParticles = useMemo(() => {
+    const total = 36;
+    const list = [];
+    let idx = 0;
+    currentAlphas.forEach((alpha, sIdx) => {
+      const count = Math.round(alpha * total);
+      for (let i = 0; i < count; i++) {
+        const seed = (idx * 73 + sIdx * 19) % 100;
+        const seed2 = (idx * 41 + sIdx * 37) % 100;
+        list.push({
+          id: `${sIdx}-${i}`,
+          speciesIdx: sIdx,
+          x: 16 + (seed / 100) * 68,
+          y: 28 + (seed2 / 100) * 62
+        });
+        idx++;
+      }
+    });
+    return list;
+  }, [currentAlphas]);
+
+  const cardBg = dark ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-slate-200 shadow-sm';
+  const subBg = dark ? 'bg-slate-950/70 border-slate-800' : 'bg-slate-50 border-slate-200';
+
+  return (
+    <div className="space-y-5">
+      {/* 컨트롤 바 */}
+      <div className={`p-4 rounded-2xl border ${cardBg} grid grid-cols-1 lg:grid-cols-12 gap-4 items-center`}>
+        <div className="lg:col-span-4 space-y-1.5">
+          <label className="text-xs font-semibold uppercase tracking-wider text-cyan-500">
+            1. 다양성자 산 시료 선택
+          </label>
+          <div className="flex flex-wrap gap-1.5">
+            {Object.entries(ACID_SYSTEMS).map(([key, item]) => (
+              <button
+                key={key}
+                onClick={() => {
+                  setAcidKey(key);
+                  setVb(0);
+                  setPlaying(false);
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition ${
+                  acidKey === key
+                    ? 'bg-cyan-600 text-white shadow'
+                    : dark
+                    ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                {item.name}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 space-y-1.5">
+          <div className="flex justify-between text-xs font-medium">
+            <span className="text-cyan-500 font-semibold">2. 0.10 M NaOH 적정액 부피 (Vb)</span>
+            <span className="font-mono font-bold text-sm">
+              {vb.toFixed(2)} mL <span className="text-slate-400">|</span>{' '}
+              <span className="text-emerald-400">pH {currentPH.toFixed(2)}</span>
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setPlaying(!playing)}
+              className="p-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white transition"
+              title="자동 적정 재생/일시정지"
+            >
+              {playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={() => {
+                setPlaying(false);
+                setVb(0);
+              }}
+              className={`p-2 rounded-lg border transition ${
+                dark ? 'border-slate-700 hover:bg-slate-800' : 'border-slate-300 hover:bg-slate-100'
+              }`}
+              title="초기화"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
+            <input
+              type="range"
+              min="0"
+              max="40"
+              step="0.1"
+              value={vb}
+              onChange={(e) => {
+                setPlaying(false);
+                setVb(parseFloat(e.target.value));
+              }}
+              className="w-full accent-cyan-500 cursor-pointer"
+            />
+          </div>
+        </div>
+
+        <div className="lg:col-span-3 space-y-1.5">
+          <label className="text-xs font-semibold uppercase tracking-wider text-cyan-500">
+            3. 지시약 (Indicator)
+          </label>
+          <select
+            value={indicator}
+            onChange={(e) => setIndicator(e.target.value)}
+            className={`w-full px-3 py-1.5 rounded-lg text-xs font-medium border ${
+              dark ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-800'
+            }`}
+          >
+            <option value="UNIVERSAL">만능 지시약 (Universal, pH 1~13)</option>
+            <option value="BTB">브로모티몰 블루 (BTB, pH 6.0~7.6)</option>
+            <option value="PHENOLPHTHALEIN">페놀프탈레인 (pH 8.2~10.0)</option>
+          </select>
+        </div>
+      </div>
+
+      {/* 메인 시각화 그리드: 비커 뷰 + 동기화 이중 그래프 */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        {/* Visual 1: 인터랙티브 적정 비커 & 화학종 분율 막대 */}
+        <div className={`xl:col-span-4 p-4 rounded-2xl border ${cardBg} flex flex-col justify-between`}>
+          <div>
+            <h3 className="text-sm font-bold flex items-center gap-2 mb-3">
+              <FlaskConical className="w-4 h-4 text-cyan-400" />
+              비커 내부 화학종 조성 & 지시약 발색
+            </h3>
+
+            {/* SVG 뷰렛 + 비커 */}
+            <div className={`rounded-xl border p-3 ${subBg} flex flex-col items-center`}>
+              <svg viewBox="0 0 220 230" className="w-full max-w-[230px] h-auto">
+                {/* 뷰렛 팁 */}
+                <rect x="103" y="4" width="14" height="32" rx="2" fill="#94a3b8" opacity="0.5" />
+                <polygon points="105,36 115,36 111,48 109,48" fill="#cbd5e1" />
+                {/* 적정 방울 */}
+                {playing && (
+                  <circle cx="110" cy="56" r="3.5" fill="#38bdf8">
+                    <animate attributeName="cy" from="50" to="95" dur="0.5s" repeatCount="indefinite" />
+                    <animate attributeName="opacity" from="1" to="0" dur="0.5s" repeatCount="indefinite" />
+                  </circle>
+                )}
+
+                {/* 용액 채움 (부피에 따라 수면 살짝 상승) */}
+                {(() => {
+                  const liquidTop = 104 - (vb / 40) * 18;
+                  const liquidHeight = 205 - liquidTop;
+                  return (
+                    <rect
+                      x="44"
+                      y={liquidTop}
+                      width="132"
+                      height={liquidHeight}
+                      rx="6"
+                      fill={getIndicatorColor(currentPH, indicator)}
+                      style={{ transition: 'fill 0.25s ease' }}
+                    />
+                  );
+                })()}
+
+                {/* 부유 화학종 입자 */}
+                {beakerParticles.map((p) => (
+                  <g key={p.id}>
+                    <circle
+                      cx={44 + (p.x / 100) * 132}
+                      cy={95 + (p.y / 100) * 105}
+                      r="4.5"
+                      fill={sys.colors[p.speciesIdx]}
+                      stroke="#ffffff"
+                      strokeWidth="0.8"
+                    />
+                  </g>
+                ))}
+
+                {/* 비커 유리 외곽 */}
+                <path
+                  d="M 40 72 L 44 202 Q 44 208 50 208 L 170 208 Q 176 208 176 202 L 180 72"
+                  fill="none"
+                  stroke={dark ? '#64748b' : '#475569'}
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+                {/* 눈금선 */}
+                {[110, 140, 170].map((yPos, idx) => (
+                  <line
+                    key={yPos}
+                    x1="46"
+                    y1={yPos}
+                    x2="58"
+                    y2={yPos}
+                    stroke={dark ? '#94a3b8' : '#64748b'}
+                    strokeWidth="1.5"
+                  />
+                ))}
+                {/* pH 배지 */}
+                <rect x="74" y="14" width="72" height="22" rx="6" fill={dark ? '#0f172a' : '#e2e8f0'} />
+                <text
+                  x="110"
+                  y="29"
+                  textAnchor="middle"
+                  fontSize="11"
+                  fontWeight="bold"
+                  fill={dark ? '#38bdf8' : '#0284c7'}
+                >
+                  pH {currentPH.toFixed(2)}
+                </text>
+              </svg>
+            </div>
+          </div>
+
+          {/* 실시간 α 분율 막대 */}
+          <div className="mt-4 space-y-2">
+            <div className="text-xs font-semibold text-slate-400">실시간 분율 조성 (αᵢ)</div>
+            {sys.species.map((sp, i) => {
+              const pct = (currentAlphas[i] * 100).toFixed(1);
+              return (
+                <div key={sp} className="space-y-1">
+                  <div className="flex justify-between text-xs">
+                    <span className="font-mono font-semibold flex items-center gap-1.5">
+                      <span
+                        className="inline-block w-2.5 h-2.5 rounded-full"
+                        style={{ backgroundColor: sys.colors[i] }}
+                      />
+                      α{i} ({sp})
+                    </span>
+                    <span className="font-mono">{pct}%</span>
+                  </div>
+                  <div className={`w-full h-2 rounded-full overflow-hidden ${dark ? 'bg-slate-800' : 'bg-slate-200'}`}>
+                    <div
+                      className="h-full rounded-full transition-all duration-150"
+                      style={{ width: `${pct}%`, backgroundColor: sys.colors[i] }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Visual 2: 동기화 이중 차트 (적정 곡선 + 분율 조성 다이어그램) */}
+        <div className={`xl:col-span-8 p-4 rounded-2xl border ${cardBg} grid grid-cols-1 md:grid-cols-2 gap-4`}>
+          {/* 차트 A: 적정 곡선 (pH vs Volume) */}
+          <div className={`p-3 rounded-xl border ${subBg}`}>
+            <div className="flex justify-between items-center mb-2">
+              <span className="text-xs font-bold text-cyan-400">A. 다양성자 산 적정 곡선 (pH vs Vb)</span>
+              <span className="text-[11px] font-mono text-slate-400">
+                pKₐ: {sys.pKas.join(', ')}
+              </span>
+            </div>
+            <svg viewBox="0 0 320 240" className="w-full h-auto">
+              {/* 그리드 */}
+              {[0, 2, 4, 6, 8, 10, 12, 14].map((p) => {
+                const y = 205 - (p / 14) * 180;
+                return (
+                  <g key={p}>
+                    <line x1="38" y1={y} x2="305" y2={y} stroke={dark ? '#1e293b' : '#e2e8f0'} strokeWidth="1" />
+                    <text x="32" y={y + 3} textAnchor="end" fontSize="9" fill="#94a3b8">
+                      {p}
+                    </text>
+                  </g>
+                );
+              })}
+              {[0, 10, 20, 30, 40].map((v) => {
+                const x = 38 + (v / 40) * 267;
+                return (
+                  <g key={v}>
+                    <line x1={x} y1="25" x2={x} y2="205" stroke={dark ? '#1e293b' : '#e2e8f0'} strokeWidth="1" />
+                    <text x={x} y="218" textAnchor="middle" fontSize="9" fill="#94a3b8">
+                      {v}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* 반당량점(pH = pKa) 수평 보조선 */}
+              {sys.pKas.map((pk, idx) => {
+                const y = 205 - (pk / 14) * 180;
+                const vHalf = sys.vol * (idx + 0.5);
+                const xHalf = 38 + (vHalf / 40) * 267;
+                return (
+                  <g key={pk}>
+                    <line
+                      x1="38"
+                      y1={y}
+                      x2={xHalf}
+                      y2={y}
+                      stroke="#f59e0b"
+                      strokeDasharray="3,3"
+                      strokeWidth="1"
+                    />
+                    <circle cx={xHalf} cy={y} r="3" fill="#f59e0b" />
+                    <text x={xHalf + 4} y={y - 4} fontSize="8.5" fill="#f59e0b">
+                      pKₐ{idx + 1}={pk}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* 당량점 수직 보조선 */}
+              {Array.from({ length: sys.n }).map((_, idx) => {
+                const vEq = sys.vol * (idx + 1);
+                if (vEq > 40) return null;
+                const xEq = 38 + (vEq / 40) * 267;
+                return (
+                  <line
+                    key={idx}
+                    x1={xEq}
+                    y1="25"
+                    x2={xEq}
+                    y2="205"
+                    stroke="#64748b"
+                    strokeDasharray="2,3"
+                    strokeWidth="1"
+                  />
+                );
+              })}
+
+              {/* 적정 곡선 폴리라인 */}
+              <polyline
+                fill="none"
+                stroke="#06b6d4"
+                strokeWidth="2.5"
+                points={titrationPoints
+                  .map((pt) => `${38 + (pt.v / 40) * 267},${205 - (pt.pH / 14) * 180}`)
+                  .join(' ')}
+              />
+
+              {/* 현재 위치 커서 */}
+              {(() => {
+                const cx = 38 + (vb / 40) * 267;
+                const cy = 205 - (currentPH / 14) * 180;
+                return (
+                  <g>
+                    <line x1={cx} y1="25" x2={cx} y2="205" stroke="#10b981" strokeWidth="1.2" />
+                    <circle cx={cx} cy={cy} r="5" fill="#10b981" stroke="#ffffff" strokeWidth="1.5" />
+                  </g>
+                );
+              })()}
+
+              <text x="172" y="233" textAnchor="middle" fontSize="10" fill="#94a3b8">
+                첨가된 0.10 M NaOH 부피 Vb (mL)
+              </text>
+              <text x="12" y="115" textAnchor="middle" fontSize="10" fill="#94a3b8" transform="rotate(-90 12 115)">
+                용액 pH
+              </text>
+            </svg>
+          </div>
+
+          {/* 차트 B: 분율 조성 다이어그램 (α vs pH) + 실시간 수직 추적 커서 */}
+          <div className={`p-3 rounded-xl border ${subBg}`}>
+            <div className="flex justify-between items-center mb-2">
+              <span className="text-xs font-bold text-emerald-400">B. 분율 조성 다이어그램 (α vs pH)</span>
+              <span className="text-[11px] font-mono text-emerald-400">pH = {currentPH.toFixed(2)}</span>
+            </div>
+            <svg viewBox="0 0 320 240" className="w-full h-auto">
+              {/* 가로 축 눈금 (α = 0 ~ 1.0) */}
+              {[0, 0.25, 0.5, 0.75, 1.0].map((a) => {
+                const y = 205 - a * 180;
+                return (
+                  <g key={a}>
+                    <line x1="38" y1={y} x2="305" y2={y} stroke={dark ? '#1e293b' : '#e2e8f0'} strokeWidth="1" />
+                    <text x="32" y={y + 3} textAnchor="end" fontSize="9" fill="#94a3b8">
+                      {a.toFixed(2)}
+                    </text>
+                  </g>
+                );
+              })}
+              {/* 세로 축 눈금 (pH = 0 ~ 14) */}
+              {[0, 2, 4, 6, 8, 10, 12, 14].map((p) => {
+                const x = 38 + (p / 14) * 267;
+                return (
+                  <g key={p}>
+                    <line x1={x} y1="25" x2={x} y2="205" stroke={dark ? '#1e293b' : '#e2e8f0'} strokeWidth="1" />
+                    <text x={x} y="218" textAnchor="middle" fontSize="9" fill="#94a3b8">
+                      {p}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* 각 화학종 α 곡선 */}
+              {sys.species.map((sp, sIdx) => (
+                <polyline
+                  key={sp}
+                  fill="none"
+                  stroke={sys.colors[sIdx]}
+                  strokeWidth="2.2"
+                  points={alphaCurvePoints
+                    .map((pt) => `${38 + (pt.pH / 14) * 267},${205 - pt.alphas[sIdx] * 180}`)
+                    .join(' ')}
+                />
+              ))}
+
+              {/* 실시간 pH 수직 추적 커서 & 교차점 */}
+              {(() => {
+                const cursorX = 38 + (currentPH / 14) * 267;
+                return (
+                  <g>
+                    <line
+                      x1={cursorX}
+                      y1="25"
+                      x2={cursorX}
+                      y2="205"
+                      stroke="#f8fafc"
+                      strokeWidth="1.5"
+                      strokeDasharray="4,2"
+                    />
+                    {currentAlphas.map((a, sIdx) => (
+                      <circle
+                        key={sIdx}
+                        cx={cursorX}
+                        cy={205 - a * 180}
+                        r="4.2"
+                        fill={sys.colors[sIdx]}
+                        stroke="#ffffff"
+                        strokeWidth="1.2"
+                      />
+                    ))}
+                  </g>
+                );
+              })()}
+
+              <text x="172" y="233" textAnchor="middle" fontSize="10" fill="#94a3b8">
+                용액 pH (적정 곡선과 실시간 연동)
+              </text>
+              <text x="12" y="115" textAnchor="middle" fontSize="10" fill="#94a3b8" transform="rotate(-90 12 115)">
+                분율 조성 (α)
+              </text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 4. 제1실 모듈 1B: 표준물 첨가법 (Standard Addition) & 매트릭스 효과
+// ============================================================================
+
+function Module1BStandardAddition({ dark }) {
+  const [trueCx, setTrueCx] = useState(12.0);        // ppm (mg/L)
+  const [matrixFactor, setMatrixFactor] = useState(0.65); // 매트릭스로 인한 감도 저하 계수 (0.4 ~ 1.0)
+  const [maxVs, setMaxVs] = useState(4.0);           // mL 첨가 표준물 최대 부피
+
+  const Vx = 10.0; // mL 미지 시료 부피
+  const Cs = 50.0; // ppm 표준 용액 농도
+  const idealSlope = 2.5; // 신호/ppm (매트릭스 없는 순수 용매 기준)
+  const matrixSlope = idealSlope * matrixFactor;
+
+  // 5개 표준물 첨가 포인트 (Vs = 0, 1, 2, 3, 4 mL 등분)
+  const points = useMemo(() => {
+    const arr = [];
+    for (let i = 0; i <= 4; i++) {
+      const vs = (maxVs / 4) * i;
+      // Harris Eq. 5-17 (일정 부피로 희석하지 않고 직접 첨가 또는 보정된 신호 I * (Vx + Vs)/Vx)
+      const effectiveConc = trueCx + (vs * Cs) / Vx;
+      const signal = matrixSlope * effectiveConc;
+      arr.push({ vs, signal });
+    }
+    return arr;
+  }, [trueCx, matrixSlope, maxVs]);
+
+  // x절편 외삽 (-Vs0) -> Cx = (Vs0 * Cs) / Vx
+  const xInterceptVs = -(trueCx * Vx) / Cs; // 음수 (mL)
+  const measuredCx = (-xInterceptVs * Cs) / Vx;
+  // 만약 매트릭스를 무시하고 순수 외부 검정곡선 기울기(idealSlope)로 I0를 나누었을 때의 잘못된 농도:
+  const naiveExternalCx = points[0].signal / idealSlope;
+  const relativeErrorPct = (((naiveExternalCx - trueCx) / trueCx) * 100).toFixed(1);
+
+  const cardBg = dark ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-slate-200 shadow-sm';
+  const subBg = dark ? 'bg-slate-950/70 border-slate-800' : 'bg-slate-50 border-slate-200';
+
+  // SVG 좌표 변환: x 범위 [-6, +6] mL, y 범위 [0, 90] mAU
+  const mapX = (v) => 45 + ((v + 6) / 12) * 410;
+  const mapY = (sig) => 235 - (sig / 90) * 200;
+
+  return (
+    <div className="space-y-5">
+      {/* 컨트롤 */}
+      <div className={`p-4 rounded-2xl border ${cardBg} grid grid-cols-1 md:grid-cols-3 gap-4`}>
+        <div className="space-y-1">
+          <div className="flex justify-between text-xs font-medium">
+            <span className="text-cyan-400 font-semibold">미지 시료 실제 농도 (Cx)</span>
+            <span className="font-mono font-bold">{trueCx.toFixed(1)} ppm</span>
+          </div>
+          <input
+            type="range"
+            min="4"
+            max="22"
+            step="0.5"
+            value={trueCx}
+            onChange={(e) => setTrueCx(parseFloat(e.target.value))}
+            className="w-full accent-cyan-500"
+          />
+          <p className="text-[11px] text-slate-400">미지 시료 부피 Vx = 10.0 mL, 표준용액 Cs = 50.0 ppm</p>
+        </div>
+
+        <div className="space-y-1">
+          <div className="flex justify-between text-xs font-medium">
+            <span className="text-amber-400 font-semibold">매트릭스 방해 계수 (감응도 비율)</span>
+            <span className="font-mono font-bold">{(matrixFactor * 100).toFixed(0)}%</span>
+          </div>
+          <input
+            type="range"
+            min="0.40"
+            max="1.00"
+            step="0.05"
+            value={matrixFactor}
+            onChange={(e) => setMatrixFactor(parseFloat(e.target.value))}
+            className="w-full accent-amber-500"
+          />
+          <p className="text-[11px] text-slate-400">100% 미만일수록 시료 내 불순물이 검출 감도를 억제함</p>
+        </div>
+
+        <div className="space-y-1">
+          <div className="flex justify-between text-xs font-medium">
+            <span className="text-emerald-400 font-semibold">표준물 최대 첨가 부피 (Vs,max)</span>
+            <span className="font-mono font-bold">{maxVs.toFixed(1)} mL</span>
+          </div>
+          <input
+            type="range"
+            min="2.0"
+            max="5.5"
+            step="0.5"
+            value={maxVs}
+            onChange={(e) => setMaxVs(parseFloat(e.target.value))}
+            className="w-full accent-emerald-500"
+          />
+          <p className="text-[11px] text-slate-400">총 5개 첨가 농도 지점 측정 및 x절편 외삽</p>
+        </div>
+      </div>
+
+      {/* 그래프 + 결과 비교 */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className={`lg:col-span-8 p-4 rounded-2xl border ${cardBg}`}>
+          <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
+            <h3 className="text-sm font-bold">표준물 첨가법 외삽 곡선 (Extrapolation to x-intercept)</h3>
+            <div className="flex items-center gap-3 text-xs">
+              <span className="flex items-center gap-1 text-emerald-400">
+                <span className="w-3 h-0.5 bg-emerald-400 inline-block" /> 표준물 첨가 직선
+              </span>
+              <span className="flex items-center gap-1 text-rose-400">
+                <span className="w-3 h-0.5 bg-rose-400 border-dashed inline-block" /> 순수 외부검정 기울기
+              </span>
+            </div>
+          </div>
+
+          <div className={`p-3 rounded-xl border ${subBg}`}>
+            <svg viewBox="0 0 490 270" className="w-full h-auto">
+              {/* 가로 그리드 */}
+              {[0, 20, 40, 60, 80].map((s) => (
+                <g key={s}>
+                  <line x1="45" y1={mapY(s)} x2="455" y2={mapY(s)} stroke={dark ? '#1e293b' : '#e2e8f0'} />
+                  <text x="38" y={mapY(s) + 3} textAnchor="end" fontSize="9.5" fill="#94a3b8">
+                    {s}
+                  </text>
+                </g>
+              ))}
+              {/* 세로 그리드 */}
+              {[-6, -4, -2, 0, 2, 4, 6].map((v) => (
+                <g key={v}>
+                  <line
+                    x1={mapX(v)}
+                    y1="25"
+                    x2={mapX(v)}
+                    y2="235"
+                    stroke={v === 0 ? '#64748b' : dark ? '#1e293b' : '#e2e8f0'}
+                    strokeWidth={v === 0 ? '1.8' : '1'}
+                  />
+                  <text x={mapX(v)} y="250" textAnchor="middle" fontSize="9.5" fill="#94a3b8">
+                    {v}
+                  </text>
+                </g>
+              ))}
+
+              {/* 순수 용매 외부 검정선(비교용) */}
+              <line
+                x1={mapX(0)}
+                y1={mapY(0)}
+                x2={mapX(5.5)}
+                y2={mapY(idealSlope * (5.5 * Cs) / Vx)}
+                stroke="#f43f5e"
+                strokeWidth="1.5"
+                strokeDasharray="4,4"
+              />
+
+              {/* 표준물 첨가 외삽 점선 (x절편 ~ Vs=0) */}
+              <line
+                x1={mapX(xInterceptVs)}
+                y1={mapY(0)}
+                x2={mapX(0)}
+                y2={mapY(points[0].signal)}
+                stroke="#10b981"
+                strokeWidth="2"
+                strokeDasharray="4,3"
+              />
+
+              {/* 표준물 첨가 실측 직선 (Vs=0 ~ maxVs) */}
+              <line
+                x1={mapX(0)}
+                y1={mapY(points[0].signal)}
+                x2={mapX(maxVs)}
+                y2={mapY(points[points.length - 1].signal)}
+                stroke="#10b981"
+                strokeWidth="2.6"
+              />
+
+              {/* 실측 데이터 포인트 */}
+              {points.map((pt, idx) => (
+                <circle
+                  key={idx}
+                  cx={mapX(pt.vs)}
+                  cy={mapY(pt.signal)}
+                  r="4.5"
+                  fill="#06b6d4"
+                  stroke="#ffffff"
+                  strokeWidth="1.5"
+                />
+              ))}
+
+              {/* x절편 마커 */}
+              <circle cx={mapX(xInterceptVs)} cy={mapY(0)} r="5.5" fill="#f59e0b" stroke="#ffffff" strokeWidth="1.5" />
+              <text
+                x={mapX(xInterceptVs)}
+                y={mapY(0) - 10}
+                textAnchor="middle"
+                fontSize="10"
+                fontWeight="bold"
+                fill="#f59e0b"
+              >
+                x절편 = {xInterceptVs.toFixed(2)} mL
+              </text>
+
+              <text x="250" y="265" textAnchor="middle" fontSize="10" fill="#94a3b8">
+                첨가된 표준용액 부피 Vs (mL)
+              </text>
+              <text x="14" y="130" textAnchor="middle" fontSize="10" fill="#94a3b8" transform="rotate(-90 14 130)">
+                보정된 기기 신호 (I)
+              </text>
+            </svg>
+          </div>
+        </div>
+
+        {/* 정량 비교 카드 */}
+        <div className={`lg:col-span-4 p-4 rounded-2xl border ${cardBg} flex flex-col justify-between space-y-4`}>
+          <div className="space-y-3">
+            <h3 className="text-sm font-bold flex items-center gap-2">
+              <Activity className="w-4 h-4 text-emerald-400" />
+              매트릭스 보정 정량 분석 결과
+            </h3>
+
+            <div className={`p-3 rounded-xl border ${subBg} space-y-2`}>
+              <div className="text-xs text-slate-400">1. 표준물 첨가법 역산 농도 (정확값)</div>
+              <div className="text-xl font-mono font-bold text-emerald-400">{measuredCx.toFixed(2)} ppm</div>
+              <div className="text-[11px] font-mono text-slate-400">
+                Cx = ({Math.abs(xInterceptVs).toFixed(2)} mL × 50.0 ppm) / 10.0 mL
+              </div>
+            </div>
+
+            <div className={`p-3 rounded-xl border ${subBg} space-y-2`}>
+              <div className="text-xs text-slate-400">2. 일반 외부 검정곡선 적용 시 (오차 발생)</div>
+              <div className="text-xl font-mono font-bold text-rose-400">
+                {naiveExternalCx.toFixed(2)} ppm{' '}
+                <span className="text-xs font-normal">({relativeErrorPct}% 오차)</span>
+              </div>
+              <div className="text-[11px] text-slate-400">
+                매트릭스 방해로 감응도(기울기)가 감소해 실제보다 낮은 농도로 오판됨
+              </div>
+            </div>
+          </div>
+
+          <div className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-xs leading-relaxed">
+            <strong className="text-cyan-400">핵심 원리:</strong> 표준물(S)도 미지 시료와 동일한 매트릭스 환경에 놓이므로,
+            검정선 기울기와 y절편이 같은 비율로 변해 <strong>x절편(-Vs,0)은 매트릭스 영향과 무관하게 일정</strong>합니다.
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 5. 제2실 모듈 2A: UV-Vis 분광광도계 광학 경로 & Beer-Lambert 편차
+// ============================================================================
+
+function Module2AUVVis({ dark, onMissionUpdate }) {
+  const [wavelength, setWavelength] = useState(525); // nm (KMnO4 최대 흡수 파장 525 nm)
+  const [conc, setConc] = useState(0.40);           // mM
+  const [polychromatic, setPolychromatic] = useState(false); // 넓은 슬릿(다색광 편차)
+  const [chemDeviation, setChemDeviation] = useState(false); // 고농도 화학 평형 편차
+
+  // KMnO4 모의 몰흡광계수 스펙트럼 ε(λ) (단위: mM⁻¹·cm⁻¹)
+  const getEpsilon = (lam) => {
+    const peak1 = gaussian(lam, 525, 22, 2.45);
+    const peak2 = gaussian(lam, 546, 16, 1.55);
+    const peak3 = gaussian(lam, 310, 28, 1.20);
+    return 0.04 + peak1 + peak2 + peak3;
+  };
+
+  // 실제 관측 흡광도 계산 (이상 vs 기기적/화학적 편차)
+  const calcObservedAbs = (c, lam, poly, chem) => {
+    const eps1 = getEpsilon(lam);
+    const idealA = eps1 * 1.0 * c;
+    if (!poly && !chem) return idealA;
+
+    let A_eff = idealA;
+    if (poly) {
+      // 슬릿이 넓어 인접 파장(ε2 = 0.25 * ε1) 빛이 섞여 들어오는 경우 (Harris Eq. 18-10)
+      const eps2 = eps1 * 0.25;
+      const P01 = 0.72;
+      const P02 = 0.28;
+      const T_obs = (P01 * Math.pow(10, -eps1 * c) + P02 * Math.pow(10, -eps2 * c)) / (P01 + P02);
+      A_eff = -Math.log10(Math.max(T_obs, 1e-6));
+    }
+    if (chem) {
+      // 고농도 이합체화/해리 평형 이동으로 유효 단량체 농도 감소
+      const c_mono = c / (1 + 0.35 * c);
+      A_eff = (A_eff / Math.max(c, 1e-6)) * c_mono;
+    }
+    return A_eff;
+  };
+
+  const epsCurrent = getEpsilon(wavelength);
+  const idealA = epsCurrent * conc;
+  const obsA = calcObservedAbs(conc, wavelength, polychromatic, chemDeviation);
+  const transmittancePct = Math.pow(10, -obsA) * 100;
+
+  // 미션 체크: λ = 525 nm 부근 & 고농도(c >= 0.8 mM)에서 다색광/화학적 편차 켜기
+  useEffect(() => {
+    if (
+      Math.abs(wavelength - 525) <= 10 &&
+      conc >= 0.8 &&
+      (polychromatic || chemDeviation)
+    ) {
+      onMissionUpdate('m2');
+    }
+  }, [wavelength, conc, polychromatic, chemDeviation, onMissionUpdate]);
+
+  // 선택 파장 RGB 색상 근사
+  const wavelengthToColor = (wl) => {
+    if (wl < 380) return '#a855f7'; // UV
+    if (wl < 450) return '#3b82f6';
+    if (wl < 495) return '#06b6d4';
+    if (wl < 570) return '#22c55e';
+    if (wl < 590) return '#eab308';
+    if (wl < 620) return '#f97316';
+    return '#ef4444';
+  };
+  const beamColor = wavelengthToColor(wavelength);
+
+  const cardBg = dark ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-slate-200 shadow-sm';
+  const subBg = dark ? 'bg-slate-950/70 border-slate-800' : 'bg-slate-50 border-slate-200';
+
+  return (
+    <div className="space-y-5">
+      {/* 컨트롤 패널 */}
+      <div className={`p-4 rounded-2xl border ${cardBg} grid grid-cols-1 lg:grid-cols-12 gap-4 items-center`}>
+        <div className="lg:col-span-4 space-y-1">
+          <div className="flex justify-between text-xs font-medium">
+            <span className="text-cyan-400 font-semibold">1. 단색화장치 선택 파장 (λ)</span>
+            <span className="font-mono font-bold" style={{ color: beamColor }}>
+              {wavelength} nm {wavelength < 380 ? '(UV)' : '(Vis)'}
+            </span>
+          </div>
+          <input
+            type="range"
+            min="250"
+            max="680"
+            step="5"
+            value={wavelength}
+            onChange={(e) => setWavelength(parseInt(e.target.value, 10))}
+            className="w-full accent-cyan-500"
+          />
+          <div className="flex justify-between text-[10px] text-slate-400">
+            <span>250 nm (중수소 램프)</span>
+            <span>λmax = 525 nm</span>
+            <span>680 nm (텅스텐)</span>
+          </div>
+        </div>
+
+        <div className="lg:col-span-4 space-y-1">
+          <div className="flex justify-between text-xs font-medium">
+            <span className="text-emerald-400 font-semibold">2. 시료 농도 c (KMnO₄)</span>
+            <span className="font-mono font-bold">{conc.toFixed(2)} mM</span>
+          </div>
+          <input
+            type="range"
+            min="0.05"
+            max="1.20"
+            step="0.05"
+            value={conc}
+            onChange={(e) => setConc(parseFloat(e.target.value))}
+            className="w-full accent-emerald-500"
+          />
+          <div className="text-[11px] font-mono text-slate-400">
+            투광도 T = {transmittancePct.toFixed(1)}% | 관측 A = {obsA.toFixed(3)}
+          </div>
+        </div>
+
+        <div className="lg:col-span-4 space-y-2">
+          <div className="text-xs font-semibold text-amber-400">3. Beer-Lambert 법칙 편차 요인 실험</div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => setPolychromatic(!polychromatic)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition ${
+                polychromatic
+                  ? 'bg-amber-500/20 border-amber-500 text-amber-300'
+                  : dark
+                  ? 'bg-slate-800 border-slate-700 text-slate-300'
+                  : 'bg-slate-100 border-slate-300 text-slate-700'
+              }`}
+            >
+              {polychromatic ? '✓ 넓은 슬릿 (다색광 편차)' : '넓은 슬릿 (다색광 편차)'}
+            </button>
+            <button
+              onClick={() => setChemDeviation(!chemDeviation)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition ${
+                chemDeviation
+                  ? 'bg-rose-500/20 border-rose-500 text-rose-300'
+                  : dark
+                  ? 'bg-slate-800 border-slate-700 text-slate-300'
+                  : 'bg-slate-100 border-slate-300 text-slate-700'
+              }`}
+            >
+              {chemDeviation ? '✓ 화학 평형 이동 편차' : '화학 평형 이동 편차'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 광학 벤치 Ray-Tracing 도식 */}
+      <div className={`p-4 rounded-2xl border ${cardBg}`}>
+        <h3 className="text-sm font-bold flex items-center gap-2 mb-3">
+          <Microscope className="w-4 h-4 text-cyan-400" />
+          단일 광살 UV-Vis 분광광도계 광학 경로 (Optical Ray-Tracing)
+        </h3>
+        <div className={`p-3 rounded-xl border ${subBg} overflow-x-auto`}>
+          <svg viewBox="0 0 760 155" className="w-full min-w-[640px] h-auto">
+            {/* 1. 광원 (D2 / W Lamp) */}
+            <circle cx="48" cy="78" r="22" fill="#fef08a" opacity="0.25" />
+            <circle cx="48" cy="78" r="13" fill="#fde047" />
+            <text x="48" y="118" textAnchor="middle" fontSize="10" fill="#94a3b8" fontWeight="bold">
+              광원 (D₂/W)
+            </text>
+
+            {/* 백색광 입구 슬릿으로 */}
+            <line x1="62" y1="78" x2="132" y2="78" stroke="#fef9c3" strokeWidth="5" opacity="0.85" />
+
+            {/* 2. 입구 슬릿 */}
+            <rect x="132" y="34" width="6" height="36" fill="#64748b" />
+            <rect x="132" y="86" width="6" height="36" fill="#64748b" />
+            <text x="135" y="138" textAnchor="middle" fontSize="9.5" fill="#94a3b8">
+              입구 슬릿
+            </text>
+
+            {/* 3. 회절발 (Diffraction Grating) */}
+            <line x1="138" y1="78" x2="235" y2="78" stroke="#fef9c3" strokeWidth="4" />
+            <g transform="translate(235, 78) rotate(-22)">
+              <rect x="-5" y="-26" width="10" height="52" fill="#38bdf8" stroke="#e0f2fe" strokeWidth="1.5" />
+            </g>
+            <text x="235" y="138" textAnchor="middle" fontSize="9.5" fill="#94a3b8" fontWeight="bold">
+              회절발 (Grating)
+            </text>
+
+            {/* 무지개 분산 광선 */}
+            {[
+              { col: '#a855f7', y2: 46 },
+              { col: '#3b82f6', y2: 59 },
+              { col: '#22c55e', y2: 72 },
+              { col: '#eab308', y2: 85 },
+              { col: '#ef4444', y2: 98 }
+            ].map((ray, i) => (
+              <line
+                key={i}
+                x1="240"
+                y1="78"
+                x2="346"
+                y2={ray.y2}
+                stroke={ray.col}
+                strokeWidth="3"
+                opacity="0.75"
+              />
+            ))}
+
+            {/* 4. 출구 슬릿 (슬릿 폭 토글 반영) */}
+            {(() => {
+              const gap = polychromatic ? 22 : 10;
+              return (
+                <g>
+                  <rect x="346" y="28" width="7" height={50 - gap / 2} fill="#64748b" />
+                  <rect x="346" y={78 + gap / 2} width="7" height={50 - gap / 2} fill="#64748b" />
+                  <text x="350" y="142" textAnchor="middle" fontSize="9.5" fill={polychromatic ? '#fbbf24' : '#94a3b8'}>
+                    {polychromatic ? '넓은 출구 슬릿' : '출구 슬릿'}
+                  </text>
+                </g>
+              );
+            })()}
+
+            {/* 단색광 P0 -> 큐벳 */}
+            <line x1="353" y1="78" x2="455" y2="78" stroke={beamColor} strokeWidth="7" opacity="0.9" />
+            {polychromatic && (
+              <line x1="353" y1="84" x2="455" y2="84" stroke="#eab308" strokeWidth="3" opacity="0.65" />
+            )}
+            <text x="404" y="66" textAnchor="middle" fontSize="10" fill={beamColor} fontWeight="bold">
+              P₀ (100%)
+            </text>
+
+            {/* 5. 큐벳 (Cuvette, b = 1.00 cm) */}
+            <rect
+              x="455"
+              y="42"
+              width="56"
+              height="72"
+              rx="4"
+              fill={`rgba(192, 38, 211, ${Math.min(0.12 + conc * 0.55, 0.85)})`}
+              stroke="#94a3b8"
+              strokeWidth="2.5"
+            />
+            <text x="483" y="132" textAnchor="middle" fontSize="9.5" fill="#94a3b8" fontWeight="bold">
+              큐벳 (b=1.0 cm)
+            </text>
+
+            {/* 투과광 P -> 검출기 (투광도 T에 비례해 투명도/두께 감소) */}
+            <line
+              x1="511"
+              y1="78"
+              x2="645"
+              y2="78"
+              stroke={beamColor}
+              strokeWidth={Math.max(1.5, 7 * (transmittancePct / 100))}
+              opacity={Math.max(0.18, transmittancePct / 100)}
+            />
+            <text x="578" y="66" textAnchor="middle" fontSize="10" fill={beamColor} fontWeight="bold">
+              P ({transmittancePct.toFixed(1)}%)
+            </text>
+
+            {/* 6. 광전증배관/다이오드 검출기 */}
+            <rect x="645" y="50" width="54" height="56" rx="8" fill="#1e293b" stroke="#38bdf8" strokeWidth="2" />
+            <text x="672" y="75" textAnchor="middle" fontSize="9.5" fill="#38bdf8" fontWeight="bold">
+              검출기
+            </text>
+            <text x="672" y="90" textAnchor="middle" fontSize="10" fill="#f8fafc" fontFamily="monospace">
+              A={obsA.toFixed(2)}
+            </text>
+          </svg>
+        </div>
+      </div>
+
+      {/* 하단 이중 차트: 흡수 스펙트럼 & Beer-Lambert 검정곡선 */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {/* 흡수 스펙트럼 */}
+        <div className={`p-4 rounded-2xl border ${cardBg}`}>
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-xs font-bold text-cyan-400">A. UV-Vis 흡수 스펙트럼 (ε vs λ)</span>
+            <span className="text-xs font-mono">ε({wavelength}nm) = {epsCurrent.toFixed(2)} mM⁻¹cm⁻¹</span>
+          </div>
+          <div className={`p-3 rounded-xl border ${subBg}`}>
+            <svg viewBox="0 0 330 210" className="w-full h-auto">
+              {[0, 1, 2, 3, 4].map((v) => {
+                const y = 180 - (v / 4.2) * 155;
+                return (
+                  <g key={v}>
+                    <line x1="36" y1={y} x2="315" y2={y} stroke={dark ? '#1e293b' : '#e2e8f0'} />
+                    <text x="30" y={y + 3} textAnchor="end" fontSize="9" fill="#94a3b8">
+                      {v}
+                    </text>
+                  </g>
+                );
+              })}
+              {[250, 350, 450, 550, 650].map((wl) => {
+                const x = 36 + ((wl - 250) / 430) * 279;
+                return (
+                  <text key={wl} x={x} y="195" textAnchor="middle" fontSize="9" fill="#94a3b8">
+                    {wl}
+                  </text>
+                );
+              })}
+
+              {/* 스펙트럼 곡선 */}
+              <polyline
+                fill="none"
+                stroke="#c026d3"
+                strokeWidth="2.4"
+                points={Array.from({ length: 87 })
+                  .map((_, idx) => {
+                    const wl = 250 + idx * 5;
+                    const eps = getEpsilon(wl);
+                    return `${36 + ((wl - 250) / 430) * 279},${180 - (eps / 4.2) * 155}`;
+                  })
+                  .join(' ')}
+              />
+
+              {/* 현재 파장 커서 */}
+              {(() => {
+                const cx = 36 + ((wavelength - 250) / 430) * 279;
+                const cy = 180 - (epsCurrent / 4.2) * 155;
+                return (
+                  <g>
+                    <line x1={cx} y1="25" x2={cx} y2="180" stroke={beamColor} strokeWidth="1.5" strokeDasharray="3,2" />
+                    <circle cx={cx} cy={cy} r="5" fill={beamColor} stroke="#fff" strokeWidth="1.5" />
+                  </g>
+                );
+              })()}
+              <text x="175" y="207" textAnchor="middle" fontSize="9.5" fill="#94a3b8">
+                파장 λ (nm)
+              </text>
+            </svg>
+          </div>
+        </div>
+
+        {/* Beer-Lambert 검정곡선 */}
+        <div className={`p-4 rounded-2xl border ${cardBg}`}>
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-xs font-bold text-emerald-400">B. Beer-Lambert 법칙 (이상 직선 vs 실제 편차)</span>
+            <span className="text-xs font-mono text-amber-400">
+              편차: {(obsA - idealA).toFixed(3)}
+            </span>
+          </div>
+          <div className={`p-3 rounded-xl border ${subBg}`}>
+            <svg viewBox="0 0 330 210" className="w-full h-auto">
+              {[0, 1, 2, 3, 4].map((a) => {
+                const y = 180 - (a / 4.8) * 155;
+                return (
+                  <g key={a}>
+                    <line x1="36" y1={y} x2="315" y2={y} stroke={dark ? '#1e293b' : '#e2e8f0'} />
+                    <text x="30" y={y + 3} textAnchor="end" fontSize="9" fill="#94a3b8">
+                      {a}
+                    </text>
+                  </g>
+                );
+              })}
+              {[0, 0.3, 0.6, 0.9, 1.2].map((cVal) => {
+                const x = 36 + (cVal / 1.2) * 279;
+                return (
+                  <text key={cVal} x={x} y="195" textAnchor="middle" fontSize="9" fill="#94a3b8">
+                    {cVal.toFixed(1)}
+                  </text>
+                );
+              })}
+
+              {/* 이상적 직선 A = εbc */}
+              <line
+                x1="36"
+                y1="180"
+                x2={36 + 279}
+                y2={180 - (Math.min(epsCurrent * 1.2, 4.8) / 4.8) * 155}
+                stroke="#64748b"
+                strokeWidth="1.8"
+                strokeDasharray="4,3"
+              />
+
+              {/* 실제 관측 흡광도 곡선 */}
+              <polyline
+                fill="none"
+                stroke="#10b981"
+                strokeWidth="2.5"
+                points={Array.from({ length: 25 })
+                  .map((_, i) => {
+                    const cVal = i * 0.05;
+                    const aVal = Math.min(calcObservedAbs(cVal, wavelength, polychromatic, chemDeviation), 4.8);
+                    return `${36 + (cVal / 1.2) * 279},${180 - (aVal / 4.8) * 155}`;
+                  })
+                  .join(' ')}
+              />
+
+              {/* 현재 농도 점 */}
+              <circle
+                cx={36 + (conc / 1.2) * 279}
+                cy={180 - (Math.min(obsA, 4.8) / 4.8) * 155}
+                r="5"
+                fill="#10b981"
+                stroke="#fff"
+                strokeWidth="1.5"
+              />
+              <text x="175" y="207" textAnchor="middle" fontSize="9.5" fill="#94a3b8">
+                분석물질 농도 c (mM)
+              </text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 6. 제2실 모듈 2B: FT-IR 마이컬슨 간섭계 (Michelson Interferometer)
+// ============================================================================
+
+const FTIR_PRESETS = {
+  CARBONYL: {
+    name: '케톤 카보닐 (C=O 신축, 1715 cm⁻¹)',
+    peaks: [
+      { wn: 1715, amp: 0.92, width: 22, label: 'C=O (1715)' },
+      { wn: 2960, amp: 0.35, width: 35, label: 'C-H (2960)' }
+    ]
+  },
+  ALCOHOL: {
+    name: '알코올 수소결합 (O-H 넓음, 3350 cm⁻¹)',
+    peaks: [
+      { wn: 3350, amp: 0.88, width: 140, label: 'O-H broad (3350)' },
+      { wn: 2930, amp: 0.55, width: 35, label: 'C-H (2930)' },
+      { wn: 1050, amp: 0.65, width: 30, label: 'C-O (1050)' }
+    ]
+  },
+  ALKANE: {
+    name: '포화 탄화수소 (sp³ C-H, 2950 cm⁻¹)',
+    peaks: [
+      { wn: 2950, amp: 0.90, width: 40, label: 'C-H stretch (2950)' },
+      { wn: 1460, amp: 0.48, width: 25, label: 'CH₂ bend (1460)' }
+    ]
+  },
+  MIX: {
+    name: '카복실산 혼합 특성 (O-H + C=O)',
+    peaks: [
+      { wn: 3100, amp: 0.75, width: 170, label: 'O-H acid (3100)' },
+      { wn: 1710, amp: 0.95, width: 24, label: 'C=O (1710)' },
+      { wn: 1280, amp: 0.55, width: 28, label: 'C-O (1280)' }
+    ]
+  }
+};
+
+function Module2BFTIR({ dark }) {
+  const [presetKey, setPresetKey] = useState('CARBONYL');
+  const [mirrorDelta, setMirrorDelta] = useState(0.0); // cm (-0.004 ~ +0.004 cm OPD)
+  const [scanning, setScanning] = useState(true);
+
+  const preset = FTIR_PRESETS[presetKey];
+
+  useEffect(() => {
+    if (!scanning) return;
+    let dir = 1;
+    const id = setInterval(() => {
+      setMirrorDelta((prev) => {
+        let next = prev + dir * 0.00018;
+        if (next > 0.0036) {
+          next = 0.0036;
+          dir = -1;
+        } else if (next < -0.0036) {
+          next = -0.0036;
+          dir = 1;
+        }
+        return next;
+      });
+    }, 45);
+    return () => clearInterval(id);
+  }, [scanning]);
+
+  // 인터페로그램 I(δ) 계산 (다중 파수 코사인 합)
+  const calcInterferogram = (opd) => {
+    // 광원 연속 스펙트럼 B0(ν̃) 근사 + 시료 흡수 피크 차감
+    let sum = 0;
+    const steps = 70;
+    for (let i = 0; i <= steps; i++) {
+      const wn = 500 + (3500 / steps) * i;
+      let abs = 0;
+      preset.peaks.forEach((pk) => {
+        abs += gaussian(wn, pk.wn, pk.width, pk.amp);
+      });
+      const transmittance = Math.exp(-1.4 * abs);
+      const sourceIntensity = Math.sin(((wn - 400) / 3700) * Math.PI);
+      sum += sourceIntensity * transmittance * Math.cos(2 * Math.PI * wn * opd);
+    }
+    return sum / steps;
+  };
+
+  const interferogramData = useMemo(() => {
+    const arr = [];
+    for (let i = -60; i <= 60; i++) {
+      const opd = (i / 60) * 0.0036;
+      arr.push({ opd, val: calcInterferogram(opd) });
+    }
+    return arr;
+  }, [preset]);
+
+  const currentSignal = calcInterferogram(mirrorDelta);
+  const mirrorShiftPx = (mirrorDelta / 0.0036) * 26;
+
+  const cardBg = dark ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-slate-200 shadow-sm';
+  const subBg = dark ? 'bg-slate-950/70 border-slate-800' : 'bg-slate-50 border-slate-200';
+
+  return (
+    <div className="space-y-5">
+      {/* 컨트롤 */}
+      <div className={`p-4 rounded-2xl border ${cardBg} grid grid-cols-1 lg:grid-cols-12 gap-4 items-center`}>
+        <div className="lg:col-span-6 space-y-1.5">
+          <label className="text-xs font-semibold text-cyan-400">1. 시료 작용기 프리셋 선택</label>
+          <div className="flex flex-wrap gap-1.5">
+            {Object.entries(FTIR_PRESETS).map(([k, v]) => (
+              <button
+                key={k}
+                onClick={() => setPresetKey(k)}
+                className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition ${
+                  presetKey === k
+                    ? 'bg-cyan-600 text-white'
+                    : dark
+                    ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                {v.name}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="lg:col-span-6 space-y-1.5">
+          <div className="flex justify-between text-xs font-medium">
+            <span className="text-emerald-400 font-semibold">2. 이동 거울 광경로차 (OPD, δ)</span>
+            <span className="font-mono font-bold">
+              δ = {(mirrorDelta * 10000).toFixed(1)} μm{' '}
+              {Math.abs(mirrorDelta) < 0.00025 && <span className="text-amber-400">(ZPD Centerburst!)</span>}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setScanning(!scanning)}
+              className="p-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white"
+            >
+              {scanning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
+            </button>
+            <input
+              type="range"
+              min="-0.0036"
+              max="0.0036"
+              step="0.0001"
+              value={mirrorDelta}
+              onChange={(e) => {
+                setScanning(false);
+                setMirrorDelta(parseFloat(e.target.value));
+              }}
+              className="w-full accent-emerald-500"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 마이컬슨 간섭계 광학 모식도 */}
+      <div className={`p-4 rounded-2xl border ${cardBg}`}>
+        <h3 className="text-sm font-bold mb-2">마이컬슨 간섭계 (Michelson Interferometer) 광학 간섭 애니메이션</h3>
+        <div className={`p-3 rounded-xl border ${subBg} overflow-x-auto`}>
+          <svg viewBox="0 0 680 190" className="w-full min-w-[580px] h-auto">
+            {/* IR 광원 */}
+            <circle cx="52" cy="115" r="16" fill="#ef4444" opacity="0.85" />
+            <text x="52" y="148" textAnchor="middle" fontSize="10" fill="#94a3b8" fontWeight="bold">
+              IR 광원 (Globar)
+            </text>
+
+            {/* 광선: 광원 -> 빔 스플리터 */}
+            <line x1="68" y1="115" x2="230" y2="115" stroke="#f87171" strokeWidth="4" />
+
+            {/* 고정 거울 (위쪽) */}
+            <rect x="195" y="18" width="70" height="8" rx="2" fill="#38bdf8" />
+            <text x="230" y="12" textAnchor="middle" fontSize="9.5" fill="#38bdf8" fontWeight="bold">
+              고정 거울 (Fixed Mirror)
+            </text>
+            {/* 광선: 빔 스플리터 <-> 고정 거울 */}
+            <line x1="227" y1="26" x2="227" y2="115" stroke="#fb923c" strokeWidth="3" opacity="0.8" />
+            <line x1="233" y1="26" x2="233" y2="115" stroke="#fb923c" strokeWidth="3" opacity="0.8" />
+
+            {/* 이동 거울 (오른쪽, mirrorShiftPx 만큼 진동) */}
+            <g transform={`translate(${mirrorShiftPx}, 0)`}>
+              <rect x="385" y="80" width="8" height="70" rx="2" fill="#10b981" />
+              <text x="389" y="166" textAnchor="middle" fontSize="9.5" fill="#10b981" fontWeight="bold">
+                이동 거울 (Moving)
+              </text>
+            </g>
+            {/* 광선: 빔 스플리터 <-> 이동 거울 */}
+            <line
+              x1="230"
+              y1="112"
+              x2={385 + mirrorShiftPx}
+              y2="112"
+              stroke="#34d399"
+              strokeWidth="3"
+              opacity="0.8"
+            />
+            <line
+              x1="230"
+              y1="118"
+              x2={385 + mirrorShiftPx}
+              y2="118"
+              stroke="#34d399"
+              strokeWidth="3"
+              opacity="0.8"
+            />
+
+            {/* 빔 스플리터 (45도 반투명 거울) */}
+            <line x1="205" y1="140" x2="255" y2="90" stroke="#e2e8f0" strokeWidth="4" opacity="0.85" />
+            <text x="170" y="156" textAnchor="middle" fontSize="9.5" fill="#94a3b8">
+              광살 분리기 (KBr)
+            </text>
+
+            {/* 간섭된 재결합 광선 -> 시료 -> 검출기 (아래쪽) */}
+            <line
+              x1="230"
+              y1="115"
+              x2="230"
+              y2="178"
+              stroke="#f43f5e"
+              strokeWidth={Math.max(2, 4 + currentSignal * 6)}
+              opacity="0.9"
+            />
+            {/* 시료 셀 */}
+            <rect x="206" y="146" width="48" height="16" rx="3" fill="#0ea5e9" opacity="0.35" stroke="#38bdf8" />
+            <text x="295" y="158" fontSize="9.5" fill="#38bdf8">
+              시료 셀 (Sample)
+            </text>
+            <text x="315" y="182" fontSize="9.5" fill="#f8fafc" fontWeight="bold">
+              → DTGS 검출기
+            </text>
+
+            {/* 우측 실시간 간섭 파동 박스 */}
+            <g transform="translate(460, 22)">
+              <rect
+                x="0"
+                y="0"
+                width="200"
+                height="135"
+                rx="10"
+                fill={dark ? '#0f172a' : '#ffffff'}
+                stroke={dark ? '#334155' : '#cbd5e1'}
+              />
+              <text x="100" y="18" textAnchor="middle" fontSize="9.5" fill="#94a3b8" fontWeight="bold">
+                두 경로 파동의 간섭 상태
+              </text>
+              {/* 고정 경로 파동 */}
+              <polyline
+                fill="none"
+                stroke="#fb923c"
+                strokeWidth="1.5"
+                points={Array.from({ length: 45 })
+                  .map((_, i) => `${15 + i * 3.8},${52 + Math.sin(i * 0.45) * 14}`)
+                  .join(' ')}
+              />
+              {/* 이동 경로 파동 (위상 이동) */}
+              <polyline
+                fill="none"
+                stroke="#34d399"
+                strokeWidth="1.5"
+                points={Array.from({ length: 45 })
+                  .map((_, i) => `${15 + i * 3.8},${95 + Math.sin(i * 0.45 + mirrorDelta * 1800) * 14}`)
+                  .join(' ')}
+              />
+              <text x="100" y="125" textAnchor="middle" fontSize="9" fill="#f59e0b">
+                {Math.abs(mirrorDelta) < 0.0003 ? '보강 간섭 극대화 (Centerburst)' : '다중 파수 간섭 변조 중'}
+              </text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      {/* 인터페로그램 vs 푸리에 변환 스펙트럼 */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {/* 시간/경로차 도메인 인터페로그램 */}
+        <div className={`p-4 rounded-2xl border ${cardBg}`}>
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-xs font-bold text-amber-400">A. 인터페로그램 I(δ) — 경로차 도메인</span>
+            <span className="text-[11px] font-mono text-slate-400">ZPD (δ=0) 중심 피크</span>
+          </div>
+          <div className={`p-3 rounded-xl border ${subBg}`}>
+            <svg viewBox="0 0 330 200" className="w-full h-auto">
+              <line x1="25" y1="115" x2="310" y2="115" stroke={dark ? '#334155' : '#cbd5e1'} />
+              <line x1="167" y1="20" x2="167" y2="180" stroke={dark ? '#334155' : '#cbd5e1'} strokeDasharray="3,3" />
+              <polyline
+                fill="none"
+                stroke="#f59e0b"
+                strokeWidth="2"
+                points={interferogramData
+                  .map((d) => `${167 + (d.opd / 0.0036) * 140},${115 - d.val * 125}`)
+                  .join(' ')}
+              />
+              <circle
+                cx={167 + (mirrorDelta / 0.0036) * 140}
+                cy={115 - currentSignal * 125}
+                r="4.5"
+                fill="#10b981"
+                stroke="#fff"
+              />
+              <text x="167" y="194" textAnchor="middle" fontSize="9.5" fill="#94a3b8">
+                광경로차 δ (OPD)
+              </text>
+            </svg>
+          </div>
+        </div>
+
+        {/* 주파수/파수 도메인 FT-IR 투과 스펙트럼 */}
+        <div className={`p-4 rounded-2xl border ${cardBg}`}>
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-xs font-bold text-cyan-400">B. 푸리에 변환(FT) IR 스펙트럼 (%T vs cm⁻¹)</span>
+            <span className="text-[11px] font-mono text-cyan-400">4000 → 500 cm⁻¹</span>
+          </div>
+          <div className={`p-3 rounded-xl border ${subBg}`}>
+            <svg viewBox="0 0 330 200" className="w-full h-auto">
+              {[4000, 3000, 2000, 1500, 1000, 500].map((wn) => {
+                // IR 관례상 왼쪽이 4000 cm^-1, 오른쪽이 500 cm^-1
+                const x = 32 + ((4000 - wn) / 3500) * 280;
+                return (
+                  <g key={wn}>
+                    <line x1={x} y1="20" x2={x} y2="175" stroke={dark ? '#1e293b' : '#e2e8f0'} />
+                    <text x={x} y="188" textAnchor="middle" fontSize="8.5" fill="#94a3b8">
+                      {wn}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* %T 스펙트럼 곡선 */}
+              <polyline
+                fill="none"
+                stroke="#06b6d4"
+                strokeWidth="2.3"
+                points={Array.from({ length: 141 })
+                  .map((_, idx) => {
+                    const wn = 4000 - idx * 25;
+                    let abs = 0;
+                    preset.peaks.forEach((pk) => {
+                      abs += gaussian(wn, pk.wn, pk.width, pk.amp);
+                    });
+                    const pctT = Math.exp(-1.5 * abs) * 100;
+                    return `${32 + ((4000 - wn) / 3500) * 280},${175 - (pctT / 105) * 145}`;
+                  })
+                  .join(' ')}
+              />
+
+              {/* 피크 라벨 */}
+              {preset.peaks.map((pk) => {
+                const x = 32 + ((4000 - pk.wn) / 3500) * 280;
+                const pctT = Math.exp(-1.5 * pk.amp) * 100;
+                const y = 175 - (pctT / 105) * 145;
+                return (
+                  <text key={pk.label} x={x} y={Math.min(y + 12, 170)} textAnchor="middle" fontSize="8.5" fill="#38bdf8">
+                    {pk.label}
+                  </text>
+                );
+              })}
+              <text x="172" y="199" textAnchor="middle" fontSize="9.5" fill="#94a3b8">
+                파수 Wavenumber (cm⁻¹)
+              </text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 7. 제3실 모듈 3A: 역상 HPLC & Van Deemter 확산 시뮬레이터
+// ============================================================================
+
+function Module3AHPLC({ dark, onMissionUpdate }) {
+  const [acnPct, setAcnPct] = useState(55);          // 이동상 아세토니트릴 비율 φ (%)
+  const [gradientMode, setGradientMode] = useState(false); // 등용매 vs 기울기 용리
+  const [flowRate, setFlowRate] = useState(1.0);     // mL/min
+  const [particleSize, setParticleSize] = useState(5.0); // μm (5.0 μm vs 1.7 μm UHPLC)
+  const [runProgress, setRunProgress] = useState(0); // 0 ~ 100% 컬럼 내 밴드 진행 애니메이션
+  const [running, setRunning] = useState(true);
+
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => {
+      setRunProgress((p) => (p >= 100 ? 0 : p + 1.2));
+    }, 60);
+    return () => clearInterval(id);
+  }, [running]);
+
+  // 컬럼 길이 L = 15.0 cm, 내경 4.6 mm -> 선속도 u (cm/s)
+  const L_cm = 15.0;
+  const u = flowRate * 0.22; // cm/s 환산
+  const t0 = L_cm / (u * 60); // min (Uracil 비머무름 시간)
+
+  // Van Deemter 계수 (입자 크기 dp에 비례해 A와 C 감소)
+  const A_term = 0.00018 * (particleSize / 5.0); // cm
+  const B_term = 0.00025; // cm^2/s
+  const C_term = 0.00085 * Math.pow(particleSize / 5.0, 1.5); // s
+
+  const H_cm = A_term + B_term / u + C_term * u;
+  const N_plates = Math.round(L_cm / H_cm);
+
+  // 역상 C18 머무름 인자 k = k_w * exp(-S * φ)
+  const effPhi = gradientMode ? Math.min(acnPct + 18, 90) : acnPct;
+  const k_caff = 9.5 * Math.exp(-0.042 * (acnPct - 20));
+  const k_naph = (gradientMode ? 18.0 : 28.0) * Math.exp(-0.045 * (effPhi - 20));
+
+  const tR0 = t0;
+  const tR1 = t0 * (1 + k_caff);
+  const tR2 = t0 * (1 + k_naph);
+
+  // 표준편차 σ_t = tR / √N -> 바닥 너비 w = 4 * σ_t
+  const sig0 = tR0 / Math.sqrt(N_plates);
+  const sig1 = tR1 / Math.sqrt(N_plates);
+  const sig2 = tR2 / Math.sqrt(N_plates);
+
+  const w1 = 4 * sig1;
+  const w2 = 4 * sig2;
+  const resolutionRs = (2 * (tR2 - tR1)) / (w1 + w2);
+
+  // 미션 체크: Rs >= 1.50 달성 & 총 분석 시간 tR2 <= 10.0 min
+  useEffect(() => {
+    if (resolutionRs >= 1.5 && tR2 <= 10.0) {
+      onMissionUpdate('m3');
+    }
+  }, [resolutionRs, tR2, onMissionUpdate]);
+
+  const maxTime = Math.max(12, Math.ceil(tR2 + 2));
+
+  // Van Deemter 곡선 데이터 (u = 0.04 ~ 0.65 cm/s)
+  const vdPoints = useMemo(() => {
+    const arr = [];
+    for (let uVal = 0.04; uVal <= 0.65; uVal += 0.015) {
+      const a = A_term * 10000; // μm 변환
+      const b = (B_term / uVal) * 10000;
+      const c = C_term * uVal * 10000;
+      arr.push({ u: uVal, a, b, c, h: a + b + c });
+    }
+    return arr;
+  }, [A_term, B_term, C_term]);
+
+  const cardBg = dark ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-slate-200 shadow-sm';
+  const subBg = dark ? 'bg-slate-950/70 border-slate-800' : 'bg-slate-50 border-slate-200';
+
+  return (
+    <div className="space-y-5">
+      {/* 컨트롤 패널 */}
+      <div className={`p-4 rounded-2xl border ${cardBg} grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4`}>
+        <div className="space-y-1">
+          <div className="flex justify-between text-xs font-medium">
+            <span className="text-cyan-400 font-semibold">1. 이동상 ACN 비율 (φ)</span>
+            <span className="font-mono font-bold">{acnPct}% ACN</span>
+          </div>
+          <input
+            type="range"
+            min="25"
+            max="85"
+            step="5"
+            value={acnPct}
+            onChange={(e) => setAcnPct(parseInt(e.target.value, 10))}
+            className="w-full accent-cyan-500"
+          />
+          <button
+            onClick={() => setGradientMode(!gradientMode)}
+            className={`mt-1 w-full py-1 rounded text-[11px] font-semibold border transition ${
+              gradientMode
+                ? 'bg-cyan-500/20 border-cyan-500 text-cyan-300'
+                : dark
+                ? 'bg-slate-800 border-slate-700 text-slate-300'
+                : 'bg-slate-100 border-slate-300 text-slate-700'
+            }`}
+          >
+            용리 방식: {gradientMode ? '기울기 용리 (Gradient)' : '등용매 용리 (Isocratic)'}
+          </button>
+        </div>
+
+        <div className="space-y-1">
+          <div className="flex justify-between text-xs font-medium">
+            <span className="text-emerald-400 font-semibold">2. 펌프 유속 (Flow Rate)</span>
+            <span className="font-mono font-bold">{flowRate.toFixed(1)} mL/min</span>
+          </div>
+          <input
+            type="range"
+            min="0.3"
+            max="2.5"
+            step="0.1"
+            value={flowRate}
+            onChange={(e) => setFlowRate(parseFloat(e.target.value))}
+            className="w-full accent-emerald-500"
+          />
+          <div className="text-[11px] font-mono text-slate-400">선속도 u = {u.toFixed(2)} cm/s</div>
+        </div>
+
+        <div className="space-y-1">
+          <div className="flex justify-between text-xs font-medium">
+            <span className="text-amber-400 font-semibold">3. C18 충진제 입자 크기 (dp)</span>
+            <span className="font-mono font-bold">{particleSize.toFixed(1)} μm</span>
+          </div>
+          <div className="flex gap-2 pt-1">
+            {[5.0, 3.0, 1.7].map((dp) => (
+              <button
+                key={dp}
+                onClick={() => setParticleSize(dp)}
+                className={`flex-1 py-1.5 rounded-lg text-xs font-mono font-bold border transition ${
+                  particleSize === dp
+                    ? 'bg-amber-500/20 border-amber-500 text-amber-300'
+                    : dark
+                    ? 'bg-slate-800 border-slate-700 text-slate-300'
+                    : 'bg-slate-100 border-slate-300 text-slate-700'
+                }`}
+              >
+                {dp} μm
+              </button>
+            ))}
+          </div>
+          <div className="text-[11px] font-mono text-slate-400">이론단수 N = {N_plates.toLocaleString()}</div>
+        </div>
+
+        <div className={`p-3 rounded-xl border ${subBg} flex flex-col justify-center`}>
+          <div className="flex justify-between items-center">
+            <span className="text-xs text-slate-400">분리능 (Rs)</span>
+            <span
+              className={`text-base font-mono font-bold ${
+                resolutionRs >= 1.5 ? 'text-emerald-400' : 'text-rose-400'
+              }`}
+            >
+              {resolutionRs.toFixed(2)} {resolutionRs >= 1.5 ? '(바탕선 분리)' : '(겹침)'}
+            </span>
+          </div>
+          <div className="flex justify-between items-center mt-1">
+            <span className="text-xs text-slate-400">마지막 피크 tR₂</span>
+            <span className={`text-sm font-mono font-bold ${tR2 <= 10 ? 'text-cyan-400' : 'text-amber-400'}`}>
+              {tR2.toFixed(2)} min
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Visual 1: C18 컬럼 내부 충진제 입자 & 밴드 넓어짐 단면 애니메이션 */}
+      <div className={`p-4 rounded-2xl border ${cardBg}`}>
+        <div className="flex justify-between items-center mb-2">
+          <h3 className="text-sm font-bold flex items-center gap-2">
+            <Layers className="w-4 h-4 text-cyan-400" />
+            역상 C18 컬럼 내부 시료 밴드 분리 & 확산 모식도
+          </h3>
+          <button
+            onClick={() => setRunning(!running)}
+            className="px-2.5 py-1 rounded-lg text-xs bg-cyan-600 text-white flex items-center gap-1"
+          >
+            {running ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            {running ? '일시정지' : '흐름 재생'}
+          </button>
+        </div>
+
+        <div className={`p-3 rounded-xl border ${subBg} overflow-x-auto`}>
+          <svg viewBox="0 0 740 115" className="w-full min-w-[620px] h-auto">
+            {/* 이동상 탱크 -> 펌프 -> 주입기 */}
+            <rect x="12" y="30" width="46" height="54" rx="6" fill="#0284c7" opacity="0.3" stroke="#38bdf8" />
+            <text x="35" y="61" textAnchor="middle" fontSize="9" fill="#38bdf8" fontWeight="bold">
+              H₂O/ACN
+            </text>
+            <line x1="58" y1="57" x2="95" y2="57" stroke="#38bdf8" strokeWidth="3" />
+            <circle cx="110" cy="57" r="14" fill="#1e293b" stroke="#10b981" strokeWidth="2" />
+            <text x="110" y="60" textAnchor="middle" fontSize="8.5" fill="#10b981" fontWeight="bold">
+              펌프
+            </text>
+            <line x1="124" y1="57" x2="165" y2="57" stroke="#38bdf8" strokeWidth="3" />
+
+            {/* C18 컬럼 외벽 */}
+            <rect
+              x="165"
+              y="26"
+              width="450"
+              height="62"
+              rx="8"
+              fill={dark ? '#0f172a' : '#e2e8f0'}
+              stroke="#64748b"
+              strokeWidth="2.5"
+            />
+
+            {/* 실리카 충진제 구슬 배열 */}
+            {Array.from({ length: 22 }).map((_, colIdx) =>
+              [38, 57, 76].map((rowY, rIdx) => (
+                <circle
+                  key={`${colIdx}-${rIdx}`}
+                  cx={182 + colIdx * 19.5 + (rIdx % 2) * 8}
+                  cy={rowY}
+                  r={particleSize * 1.15}
+                  fill="#475569"
+                  opacity="0.45"
+                />
+              ))
+            )}
+
+            {/* 이동 중인 3개 시료 밴드 (Uracil, Caffeine, Naphthalene) */}
+            {(() => {
+              const p = runProgress / 100;
+              const spread = Math.sqrt(p) * (H_cm * 1600);
+              const x0 = Math.min(175 + p * 430 * 1.0, 605);
+              const x1 = Math.min(175 + p * 430 * (1 / (1 + k_caff * 0.35)), 605);
+              const x2 = Math.min(175 + p * 430 * (1 / (1 + k_naph * 0.35)), 605);
+              return (
+                <g>
+                  <rect x={x2 - spread / 2} y="29" width={Math.max(6, spread * 1.3)} height="56" rx="4" fill="#f43f5e" opacity="0.65" />
+                  <rect x={x1 - spread / 2} y="29" width={Math.max(6, spread * 1.1)} height="56" rx="4" fill="#f59e0b" opacity="0.7" />
+                  <rect x={x0 - spread / 2} y="29" width={Math.max(5, spread * 0.8)} height="56" rx="4" fill="#38bdf8" opacity="0.75" />
+                </g>
+              );
+            })()}
+
+            {/* UV 검출기 */}
+            <line x1="615" y1="57" x2="652" y2="57" stroke="#38bdf8" strokeWidth="3" />
+            <rect x="652" y="34" width="72" height="46" rx="8" fill="#1e293b" stroke="#06b6d4" strokeWidth="2" />
+            <text x="688" y="61" textAnchor="middle" fontSize="9.5" fill="#06b6d4" fontWeight="bold">
+              UV 검출기
+            </text>
+
+            {/* 범례 */}
+            <text x="175" y="106" fontSize="9.5" fill="#38bdf8">
+              ■ Uracil (t₀)
+            </text>
+            <text x="275" y="106" fontSize="9.5" fill="#f59e0b">
+              ■ Caffeine (극성)
+            </text>
+            <text x="395" y="106" fontSize="9.5" fill="#f43f5e">
+              ■ Naphthalene (비극성, C18 강하게 머무름)
+            </text>
+          </svg>
+        </div>
+      </div>
+
+      {/* Visual 2: 크로마토그램 & Van Deemter 그래프 */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {/* 크로마토그램 */}
+        <div className={`p-4 rounded-2xl border ${cardBg}`}>
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-xs font-bold text-cyan-400">A. 역상 HPLC 크로마토그램 (mAU vs min)</span>
+            <span className="text-[11px] font-mono text-slate-400">k₁={k_caff.toFixed(1)}, k₂={k_naph.toFixed(1)}</span>
+          </div>
+          <div className={`p-3 rounded-xl border ${subBg}`}>
+            <svg viewBox="0 0 330 210" className="w-full h-auto">
+              <line x1="32" y1="180" x2="315" y2="180" stroke="#64748b" />
+              {[0, 0.25, 0.5, 0.75, 1.0].map((frac) => {
+                const tVal = frac * maxTime;
+                const x = 32 + frac * 283;
+                return (
+                  <text key={frac} x={x} y="194" textAnchor="middle" fontSize="9" fill="#94a3b8">
+                    {tVal.toFixed(1)}
+                  </text>
+                );
+              })}
+
+              {/* 합산 가우시안 크로마토그램 곡선 */}
+              <polyline
+                fill="none"
+                stroke="#06b6d4"
+                strokeWidth="2.3"
+                points={Array.from({ length: 161 })
+                  .map((_, i) => {
+                    const t = (i / 160) * maxTime;
+                    // 면적 보존을 위해 높이는 1/σ에 비례
+                    const y0 = gaussian(t, tR0, sig0, 12 / sig0);
+                    const y1 = gaussian(t, tR1, sig1, 28 / sig1);
+                    const y2 = gaussian(t, tR2, sig2, 34 / sig2);
+                    const totalY = Math.min(y0 + y1 + y2, 150);
+                    return `${32 + (t / maxTime) * 283},${180 - totalY}`;
+                  })
+                  .join(' ')}
+              />
+
+              {/* 피크 마커 */}
+              <text x={32 + (tR0 / maxTime) * 283} y="30" textAnchor="middle" fontSize="8.5" fill="#38bdf8">
+                t₀
+              </text>
+              {tR1 <= maxTime && (
+                <text x={32 + (tR1 / maxTime) * 283} y="24" textAnchor="middle" fontSize="8.5" fill="#f59e0b">
+                  Caffeine ({tR1.toFixed(1)}m)
+                </text>
+              )}
+              {tR2 <= maxTime && (
+                <text x={32 + (tR2 / maxTime) * 283} y="38" textAnchor="middle" fontSize="8.5" fill="#f43f5e">
+                  Naphthalene ({tR2.toFixed(1)}m)
+                </text>
+              )}
+              <text x="172" y="207" textAnchor="middle" fontSize="9.5" fill="#94a3b8">
+                머무름 시간 Retention Time (min)
+              </text>
+            </svg>
+          </div>
+        </div>
+
+        {/* Van Deemter 그래프 */}
+        <div className={`p-4 rounded-2xl border ${cardBg}`}>
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-xs font-bold text-emerald-400">B. Van Deemter 곡선 (H = A + B/u + C·u)</span>
+            <span className="text-[11px] font-mono text-emerald-400">H = {(H_cm * 10000).toFixed(1)} μm</span>
+          </div>
+          <div className={`p-3 rounded-xl border ${subBg}`}>
+            <svg viewBox="0 0 330 210" className="w-full h-auto">
+              {[0, 10, 20, 30, 40].map((hVal) => {
+                const y = 180 - (hVal / 42) * 155;
+                return (
+                  <g key={hVal}>
+                    <line x1="34" y1={y} x2="315" y2={y} stroke={dark ? '#1e293b' : '#e2e8f0'} />
+                    <text x="28" y={y + 3} textAnchor="end" fontSize="9" fill="#94a3b8">
+                      {hVal}
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* 개별 항: A, B/u, C*u */}
+              <polyline
+                fill="none"
+                stroke="#64748b"
+                strokeDasharray="3,2"
+                strokeWidth="1.2"
+                points={vdPoints
+                  .map((p) => `${34 + ((p.u - 0.04) / 0.61) * 281},${180 - (Math.min(p.a, 42) / 42) * 155}`)
+                  .join(' ')}
+              />
+              <polyline
+                fill="none"
+                stroke="#3b82f6"
+                strokeDasharray="3,2"
+                strokeWidth="1.3"
+                points={vdPoints
+                  .map((p) => `${34 + ((p.u - 0.04) / 0.61) * 281},${180 - (Math.min(p.b, 42) / 42) * 155}`)
+                  .join(' ')}
+              />
+              <polyline
+                fill="none"
+                stroke="#f59e0b"
+                strokeDasharray="3,2"
+                strokeWidth="1.3"
+                points={vdPoints
+                  .map((p) => `${34 + ((p.u - 0.04) / 0.61) * 281},${180 - (Math.min(p.c, 42) / 42) * 155}`)
+                  .join(' ')}
+              />
+
+              {/* 총합 H 곡선 */}
+              <polyline
+                fill="none"
+                stroke="#10b981"
+                strokeWidth="2.5"
+                points={vdPoints
+                  .map((p) => `${34 + ((p.u - 0.04) / 0.61) * 281},${180 - (Math.min(p.h, 42) / 42) * 155}`)
+                  .join(' ')}
+              />
+
+              {/* 현재 선속도 u 마커 */}
+              {(() => {
+                const cx = 34 + ((Math.min(u, 0.65) - 0.04) / 0.61) * 281;
+                const cy = 180 - (Math.min(H_cm * 10000, 42) / 42) * 155;
+                return <circle cx={cx} cy={cy} r="5" fill="#10b981" stroke="#fff" strokeWidth="1.5" />;
+              })()}
+
+              <text x="65" y="34" fontSize="8.5" fill="#10b981">
+                ― 총 H
+              </text>
+              <text x="115" y="34" fontSize="8.5" fill="#3b82f6">
+                -- B/u (세로확산)
+              </text>
+              <text x="205" y="34" fontSize="8.5" fill="#f59e0b">
+                -- C·u (물질전달)
+              </text>
+              <text x="175" y="207" textAnchor="middle" fontSize="9.5" fill="#94a3b8">
+                이동상 선속도 u (cm/s)
+              </text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 8. 제3실 모듈 3B: 기체 크로마토그래피 (GC) 승온 분석
+// ============================================================================
+
+const ALKANES = [
+  { name: 'C6 (헥세인)', bp: 69, kRef: 1.2 },
+  { name: 'C8 (옥테인)', bp: 126, kRef: 3.4 },
+  { name: 'C10 (데케인)', bp: 174, kRef: 9.2 },
+  { name: 'C12 (도데케인)', bp: 216, kRef: 24.5 },
+  { name: 'C14 (테트라데케인)', bp: 254, kRef: 62.0 }
+];
+
+function Module3BGC({ dark, onMissionUpdate }) {
+  const [initTemp, setInitTemp] = useState(60);   // °C
+  const [finalTemp, setFinalTemp] = useState(240); // °C
+  const [rampRate, setRampRate] = useState(12);    // °C/min (0 = 등온 분석)
+
+  // 각 알케인 용출 시간 수치 적분 (∫ dt / (t0 * (1 + k(T(t)))) = 1)
+  const elutionResults = useMemo(() => {
+    const t0 = 0.8; // min
+    const dt = 0.05;
+    return ALKANES.map((alk) => {
+      let traveled = 0;
+      let t = 0;
+      let eluteTemp = initTemp;
+      while (traveled < 1.0 && t < 35) {
+        const currentT = rampRate === 0 ? initTemp : Math.min(finalTemp, initTemp + rampRate * t);
+        eluteTemp = currentT;
+        // 30°C 상승마다 k가 절반으로 감소
+        const kT = alk.kRef * Math.pow(0.5, (currentT - 70) / 30);
+        const velocity = 1 / (t0 * (1 + kT));
+        traveled += velocity * dt;
+        t += dt;
+      }
+      // 승온 분석 시 피크 압축 효과로 너비가 좁아짐
+      const sigma = rampRate === 0 ? 0.06 + t * 0.022 : 0.06 + Math.sqrt(t) * 0.015;
+      return { ...alk, tR: t, eluteTemp, sigma };
+    });
+  }, [initTemp, finalTemp, rampRate]);
+
+  const lastTR = elutionResults[elutionResults.length - 1].tR;
+  const minDiff = Math.min(
+    ...elutionResults.slice(1).map((item, i) => item.tR - elutionResults[i].tR)
+  );
+
+  // 미션 체크: C6~C14 5종 모두 18분 이내 용출 & 인접 피크 간격 >= 0.8분 확보
+  useEffect(() => {
+    if (rampRate > 0 && lastTR <= 18.0 && minDiff >= 0.8) {
+      onMissionUpdate('m4');
+    }
+  }, [rampRate, lastTR, minDiff, onMissionUpdate]);
+
+  const maxTime = 25;
+  const cardBg = dark ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-slate-200 shadow-sm';
+  const subBg = dark ? 'bg-slate-950/70 border-slate-800' : 'bg-slate-50 border-slate-200';
+
+  return (
+    <div className="space-y-5">
+      {/* 컨트롤 */}
+      <div className={`p-4 rounded-2xl border ${cardBg} grid grid-cols-1 md:grid-cols-3 gap-4`}>
+        <div className="space-y-1">
+          <div className="flex justify-between text-xs font-medium">
+            <span className="text-cyan-400 font-semibold">초기 오븐 온도 (T_init)</span>
+            <span className="font-mono font-bold">{initTemp} °C</span>
+          </div>
+          <input
+            type="range"
+            min="40"
+            max="160"
+            step="5"
+            value={initTemp}
+            onChange={(e) => setInitTemp(parseInt(e.target.value, 10))}
+            className="w-full accent-cyan-500"
+          />
+          <p className="text-[11px] text-slate-400">낮을수록 저비점(C6, C8) 피크가 잘 분리됨</p>
+        </div>
+
+        <div className="space-y-1">
+          <div className="flex justify-between text-xs font-medium">
+            <span className="text-amber-400 font-semibold">승온 속도 (Ramp Rate)</span>
+            <span className="font-mono font-bold">
+              {rampRate === 0 ? '0 °C/min (등온 분석)' : `${rampRate} °C/min`}
+            </span>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="25"
+            step="1"
+            value={rampRate}
+            onChange={(e) => setRampRate(parseInt(e.target.value, 10))}
+            className="w-full accent-amber-500"
+          />
+          <p className="text-[11px] text-slate-400">0으로 두면 고비점(C14) 피크가 심하게 퍼짐</p>
+        </div>
+
+        <div className="space-y-1">
+          <div className="flex justify-between text-xs font-medium">
+            <span className="text-rose-400 font-semibold">최종 오븐 온도 (T_final)</span>
+            <span className="font-mono font-bold">{finalTemp} °C</span>
+          </div>
+          <input
+            type="range"
+            min="150"
+            max="300"
+            step="10"
+            value={finalTemp}
+            onChange={(e) => setFinalTemp(parseInt(e.target.value, 10))}
+            className="w-full accent-rose-500"
+          />
+          <p className="text-[11px] text-slate-400">C14 끓는점(254°C) 근처까지 충분히 승온 필요</p>
+        </div>
+      </div>
+
+      {/* GC 오븐 프로파일 오버레이 크로마토그램 */}
+      <div className={`p-4 rounded-2xl border ${cardBg}`}>
+        <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
+          <h3 className="text-sm font-bold">GC 크로마토그램 & 오븐 온도 프로파일 오버레이 (n-알케인 C6 ~ C14)</h3>
+          <div className="flex items-center gap-4 text-xs font-mono">
+            <span className="text-cyan-400">■ FID 검출기 신호</span>
+            <span className="text-amber-400">-- 오븐 온도 (°C)</span>
+            <span className={lastTR <= 18 ? 'text-emerald-400' : 'text-rose-400'}>
+              C14 용출: {lastTR >= 35 ? '>35분 (미용출)' : `${lastTR.toFixed(1)}분`}
+            </span>
+          </div>
+        </div>
+
+        <div className={`p-3 rounded-xl border ${subBg}`}>
+          <svg viewBox="0 0 680 250" className="w-full h-auto">
+            {/* 시간 축 (0 ~ 25 min) */}
+            {[0, 5, 10, 15, 20, 25].map((t) => {
+              const x = 45 + (t / maxTime) * 585;
+              return (
+                <g key={t}>
+                  <line x1={x} y1="25" x2={x} y2="215" stroke={dark ? '#1e293b' : '#e2e8f0'} />
+                  <text x={x} y="230" textAnchor="middle" fontSize="10" fill="#94a3b8">
+                    {t} min
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* 우측 온도 축 눈금 */}
+            {[50, 150, 250, 300].map((temp) => {
+              const y = 215 - (temp / 320) * 185;
+              return (
+                <text key={temp} x="636" y={y + 3} fontSize="9.5" fill="#f59e0b">
+                  {temp}°C
+                </text>
+              );
+            })}
+
+            {/* 오븐 온도 프로파일 점선 */}
+            <polyline
+              fill="none"
+              stroke="#f59e0b"
+              strokeWidth="2"
+              strokeDasharray="5,4"
+              points={Array.from({ length: 101 })
+                .map((_, i) => {
+                  const t = (i / 100) * maxTime;
+                  const curT = rampRate === 0 ? initTemp : Math.min(finalTemp, initTemp + rampRate * t);
+                  return `${45 + (t / maxTime) * 585},${215 - (curT / 320) * 185}`;
+                })
+                .join(' ')}
+            />
+
+            {/* GC 크로마토그램 실선 */}
+            <polyline
+              fill="none"
+              stroke="#06b6d4"
+              strokeWidth="2.5"
+              points={Array.from({ length: 251 })
+                .map((_, i) => {
+                  const t = (i / 250) * maxTime;
+                  let sig = 0;
+                  elutionResults.forEach((alk) => {
+                    if (alk.tR <= maxTime + 2) {
+                      sig += gaussian(t, alk.tR, alk.sigma, 14 / alk.sigma);
+                    }
+                  });
+                  return `${45 + (t / maxTime) * 585},${215 - Math.min(sig, 180)}`;
+                })
+                .join(' ')}
+            />
+
+            {/* 각 알케인 라벨 */}
+            {elutionResults.map((alk, idx) => {
+              if (alk.tR > maxTime) return null;
+              const x = 45 + (alk.tR / maxTime) * 585;
+              const peakH = Math.min(14 / alk.sigma, 180);
+              return (
+                <g key={alk.name}>
+                  <text
+                    x={x}
+                    y={Math.max(20, 210 - peakH - (idx % 2) * 12)}
+                    textAnchor="middle"
+                    fontSize="9.5"
+                    fontWeight="bold"
+                    fill="#38bdf8"
+                  >
+                    {alk.name.split(' ')[0]} ({alk.tR.toFixed(1)}m)
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 9. 제4실 모듈 4A: 사중극자(Quadrupole) 질량분석기 이온 필터
+// ============================================================================
+
+const MS_IONS = [
+  { mz: 77, label: 'C₆H₅⁺ (m/z 77)', intensity: 65, color: '#38bdf8' },
+  { mz: 91, label: 'C₇H₇⁺ 트로필륨 (m/z 91)', intensity: 100, color: '#10b981' },
+  { mz: 105, label: 'C₆H₅CO⁺ 벤조일 (m/z 105)', intensity: 82, color: '#f59e0b' },
+  { mz: 119, label: 'C₉H₁₁⁺ (m/z 119)', intensity: 45, color: '#ec4899' }
+];
+
+function Module4AQuadrupole({ dark, onMissionUpdate }) {
+  const [targetMz, setTargetMz] = useState(105);
+  const [uvRatio, setUvRatio] = useState(0.85); // 0.3 (넓은 통과띠/고감도) ~ 1.0 (고분해능)
+  const [autoScan, setAutoScan] = useState(false);
+  const [phase, setPhase] = useState(0);
+
+  // 이온 궤적 진동 애니메이션
+  useEffect(() => {
+    const id = setInterval(() => {
+      setPhase((p) => (p + 0.35) % (Math.PI * 20));
+      if (autoScan) {
+        setTargetMz((m) => (m >= 125 ? 70 : m + 1));
+      }
+    }, 55);
+    return () => clearInterval(id);
+  }, [autoScan]);
+
+  // 분해능에 따른 통과 반폭 (FWHM)
+  const passWindow = 8.0 * (1.15 - uvRatio); // m/z 단위
+
+  // 미션 체크: m/z 105 선택 & 고분해능 설정 (uvRatio >= 0.80)
+  useEffect(() => {
+    if (!autoScan && Math.abs(targetMz - 105) <= 1 && uvRatio >= 0.80) {
+      onMissionUpdate('m5');
+    }
+  }, [autoScan, targetMz, uvRatio, onMissionUpdate]);
+
+  const cardBg = dark ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-slate-200 shadow-sm';
+  const subBg = dark ? 'bg-slate-950/70 border-slate-800' : 'bg-slate-50 border-slate-200';
+
+  return (
+    <div className="space-y-5">
+      {/* 컨트롤 */}
+      <div className={`p-4 rounded-2xl border ${cardBg} grid grid-cols-1 md:grid-cols-2 gap-4 items-center`}>
+        <div className="space-y-1.5">
+          <div className="flex justify-between text-xs font-medium">
+            <span className="text-cyan-400 font-semibold">1. 목표 스캔 질량 대 전하비 (Target m/z)</span>
+            <span className="font-mono font-bold text-sm text-amber-400">m/z = {targetMz}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setAutoScan(!autoScan)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                autoScan ? 'bg-amber-600 text-white' : 'bg-cyan-600 text-white'
+              }`}
+            >
+              {autoScan ? '스캔 중지' : '자동 스캔 (70→125)'}
+            </button>
+            <input
+              type="range"
+              min="70"
+              max="125"
+              step="1"
+              value={targetMz}
+              onChange={(e) => {
+                setAutoScan(false);
+                setTargetMz(parseInt(e.target.value, 10));
+              }}
+              className="w-full accent-amber-500"
+            />
+          </div>
+          <div className="flex gap-1.5 pt-1">
+            {MS_IONS.map((ion) => (
+              <button
+                key={ion.mz}
+                onClick={() => {
+                  setAutoScan(false);
+                  setTargetMz(ion.mz);
+                }}
+                className={`px-2 py-0.5 rounded text-[11px] font-mono border ${
+                  targetMz === ion.mz
+                    ? 'border-amber-400 bg-amber-500/20 text-amber-300'
+                    : dark
+                    ? 'border-slate-700 text-slate-400'
+                    : 'border-slate-300 text-slate-600'
+                }`}
+              >
+                {ion.mz}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex justify-between text-xs font-medium">
+            <span className="text-emerald-400 font-semibold">2. DC/RF 전압 비율 (U/V — 분해능 vs 감도)</span>
+            <span className="font-mono font-bold">
+              U/V = {(uvRatio * 0.1678).toFixed(4)} ({uvRatio >= 0.8 ? '고분해능' : '저분해능/고감도'})
+            </span>
+          </div>
+          <input
+            type="range"
+            min="0.30"
+            max="0.98"
+            step="0.02"
+            value={uvRatio}
+            onChange={(e) => setUvRatio(parseFloat(e.target.value))}
+            className="w-full accent-emerald-500"
+          />
+          <p className="text-[11px] text-slate-400">
+            U/V 비율을 높이면 Mathieu 안정 영역이 좁아져 인접 m/z 이온이 막대에 충돌해 제거됨
+          </p>
+        </div>
+      </div>
+
+      {/* 사중극자 이온 궤적 뷰 + 질량 스펙트럼 */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* 4중극자 막대 필터 */}
+        <div className={`lg:col-span-7 p-4 rounded-2xl border ${cardBg}`}>
+          <h3 className="text-sm font-bold mb-2">사중극자(Quadrupole) RF/DC 전극 필터 이온 궤적</h3>
+          <div className={`p-3 rounded-xl border ${subBg}`}>
+            <svg viewBox="0 0 460 220" className="w-full h-auto">
+              {/* 이온화원 (EI Source) */}
+              <rect x="12" y="75" width="54" height="70" rx="8" fill="#1e293b" stroke="#38bdf8" strokeWidth="2" />
+              <text x="39" y="106" textAnchor="middle" fontSize="9.5" fill="#38bdf8" fontWeight="bold">
+                이온원
+              </text>
+              <text x="39" y="121" textAnchor="middle" fontSize="8.5" fill="#94a3b8">
+                (EI 70 eV)
+              </text>
+
+              {/* 상단 & 하단 사중극자 금속 막대 */}
+              <rect x="92" y="34" width="275" height="22" rx="11" fill="#475569" stroke="#94a3b8" strokeWidth="1.5" />
+              <text x="230" y="48" textAnchor="middle" fontSize="9.5" fill="#f8fafc" fontWeight="bold">
+                +(U + V cos ωt) 전극 막대
+              </text>
+
+              <rect x="92" y="164" width="275" height="22" rx="11" fill="#475569" stroke="#94a3b8" strokeWidth="1.5" />
+              <text x="230" y="178" textAnchor="middle" fontSize="9.5" fill="#f8fafc" fontWeight="bold">
+                -(U + V cos ωt) 전극 막대
+              </text>
+
+              {/* 중심축 */}
+              <line x1="66" y1="110" x2="395" y2="110" stroke="#334155" strokeDasharray="4,4" />
+
+              {/* 4가지 m/z 이온 궤적 계산 */}
+              {MS_IONS.map((ion, idx) => {
+                const diff = ion.mz - targetMz;
+                const isStable = Math.abs(diff) <= passWindow;
+                // 불안정 이온은 막대에 부딪혀 소멸
+                const maxX = isStable ? 395 : Math.min(350, 145 + (1 / (Math.abs(diff) * 0.04 + 0.02)) * 22);
+                const pts = [];
+                const steps = 45;
+                for (let s = 0; s <= steps; s++) {
+                  const frac = s / steps;
+                  const x = 66 + frac * (maxX - 66);
+                  let yOffset = 0;
+                  if (isStable) {
+                    yOffset = Math.sin(frac * 14 + phase + idx) * 14;
+                  } else {
+                    // 발산 진동 또는 DC 편향 충돌
+                    const grow = Math.pow(frac, 1.4) * 54;
+                    yOffset = diff > 0 ? grow * Math.cos(frac * 4) : -grow * Math.sin(frac * 16 + phase);
+                  }
+                  const clampedY = Math.max(58, Math.min(162, 110 + yOffset));
+                  pts.push(`${x},${clampedY}`);
+                }
+                return (
+                  <g key={ion.mz}>
+                    <polyline
+                      fill="none"
+                      stroke={ion.color}
+                      strokeWidth={isStable ? '2.6' : '1.5'}
+                      opacity={isStable ? '1' : '0.55'}
+                      points={pts.join(' ')}
+                    />
+                    {!isStable && (
+                      <text
+                        x={maxX}
+                        y={diff > 0 ? 156 : 68}
+                        fontSize="11"
+                        fontWeight="bold"
+                        fill={ion.color}
+                      >
+                        ✕
+                      </text>
+                    )}
+                  </g>
+                );
+              })}
+
+              {/* 전자증배관 검출기 (EM) */}
+              <rect x="395" y="75" width="52" height="70" rx="8" fill="#1e293b" stroke="#10b981" strokeWidth="2" />
+              <text x="421" y="106" textAnchor="middle" fontSize="9.5" fill="#10b981" fontWeight="bold">
+                검출기
+              </text>
+              <text x="421" y="121" textAnchor="middle" fontSize="8.5" fill="#94a3b8">
+                (EM)
+              </text>
+            </svg>
+          </div>
+        </div>
+
+        {/* 실시간 질량 스펙트럼 */}
+        <div className={`lg:col-span-5 p-4 rounded-2xl border ${cardBg}`}>
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-xs font-bold text-amber-400">질량 스펙트럼 (상대 세기 vs m/z)</span>
+            <span className="text-[11px] font-mono text-slate-400">통과폭 ±{passWindow.toFixed(1)}</span>
+          </div>
+          <div className={`p-3 rounded-xl border ${subBg}`}>
+            <svg viewBox="0 0 320 220" className="w-full h-auto">
+              <line x1="34" y1="185" x2="305" y2="185" stroke="#64748b" />
+              {[70, 80, 90, 100, 110, 120].map((m) => {
+                const x = 34 + ((m - 70) / 55) * 271;
+                return (
+                  <text key={m} x={x} y="199" textAnchor="middle" fontSize="9" fill="#94a3b8">
+                    {m}
+                  </text>
+                );
+              })}
+
+              {/* 현재 스캔 윈도우 음영 */}
+              {(() => {
+                const xLeft = 34 + ((Math.max(70, targetMz - passWindow) - 70) / 55) * 271;
+                const xRight = 34 + ((Math.min(125, targetMz + passWindow) - 70) / 55) * 271;
+                return (
+                  <rect
+                    x={xLeft}
+                    y="22"
+                    width={Math.max(4, xRight - xLeft)}
+                    height="163"
+                    fill="#f59e0b"
+                    opacity="0.16"
+                  />
+                );
+              })()}
+
+              {/* 스펙트럼 피크 막대 */}
+              {MS_IONS.map((ion) => {
+                const x = 34 + ((ion.mz - 70) / 55) * 271;
+                // 감도는 U/V 비율이 높아질수록 약간 감소
+                const sensScale = 1.15 - uvRatio * 0.35;
+                const h = (ion.intensity / 100) * 145 * sensScale;
+                const isDetected = Math.abs(ion.mz - targetMz) <= passWindow;
+                return (
+                  <g key={ion.mz}>
+                    <line
+                      x1={x}
+                      y1="185"
+                      x2={x}
+                      y2={185 - h}
+                      stroke={ion.color}
+                      strokeWidth={isDetected ? '4.5' : '2.2'}
+                      opacity={isDetected ? '1' : '0.4'}
+                    />
+                    <text x={x} y={180 - h} textAnchor="middle" fontSize="8.5" fill={ion.color} fontWeight="bold">
+                      {ion.mz}
+                    </text>
+                  </g>
+                );
+              })}
+              <text x="170" y="213" textAnchor="middle" fontSize="9.5" fill="#94a3b8">
+                질량 대 전하비 (m/z)
+              </text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 10. 제4실 모듈 4B: 순환전압전류법 (Cyclic Voltammetry, CV)
+// ============================================================================
+
+function Module4BCV({ dark }) {
+  const [scanRate, setScanRate] = useState(100); // mV/s (25 ~ 400 mV/s)
+  const [eZero, setEZero] = useState(0.22);      // V vs Ag/AgCl (예: 페리사이안화 이온)
+  const [reversible, setReversible] = useState(true); // 가역 vs 준가역(전자전달 느림)
+  const [sweepProgress, setSweepProgress] = useState(0.65); // 0 ~ 1 전체 삼각파 주기 진행률
+  const [sweeping, setSweeping] = useState(true);
+
+  useEffect(() => {
+    if (!sweeping) return;
+    const id = setInterval(() => {
+      setSweepProgress((p) => (p >= 1 ? 0 : Number((p + 0.012).toFixed(3))));
+    }, 55);
+    return () => clearInterval(id);
+  }, [sweeping]);
+
+  // 삼각파 전위 주사: +0.60 V -> -0.20 V (정방향 환원 주사) -> +0.60 V (역방향 산화 주사)
+  const E_start = 0.60;
+  const E_vertex = -0.20;
+  const totalPoints = 160;
+
+  const cvCurve = useMemo(() => {
+    const arr = [];
+    const sqrtNu = Math.sqrt(scanRate / 100); // 100 mV/s 기준 정규화
+    const shift = reversible ? 0.0296 : 0.075; // ΔEp/2 (가역: 29.6 mV -> ΔEp ≈ 59 mV, 준가역: 150 mV)
+    const peakScale = reversible ? 1.0 : 0.78;
+
+    for (let i = 0; i <= totalPoints; i++) {
+      const frac = i / totalPoints;
+      let E = 0;
+      let current = 0;
+
+      if (frac <= 0.5) {
+        // 정방향 주사: E_start -> E_vertex (환원 반응: Ox + e- -> Red, 음극 전류 ipc)
+        const s = frac * 2;
+        E = E_start - s * (E_start - E_vertex);
+        const Epc = eZero - shift;
+        // Cottrell 꼬리 + 비대칭 환원 피크
+        const diff = E - Epc;
+        const peak = -38 * sqrtNu * peakScale * Math.exp(-Math.pow(diff / 0.068, 2));
+        const tail = E < Epc ? -14 * sqrtNu * (1 / Math.sqrt(1 + (Epc - E) * 14)) : 0;
+        current = peak + tail;
+      } else {
+        // 역방향 주사: E_vertex -> E_start (산화 반응: Red -> Ox + e-, 양극 전류 ipa)
+        const s = (frac - 0.5) * 2;
+        E = E_vertex + s * (E_start - E_vertex);
+        const Epa = eZero + shift;
+        const diff = E - Epa;
+        const peak = 38 * sqrtNu * peakScale * Math.exp(-Math.pow(diff / 0.068, 2));
+        const tail = E > Epa ? 14 * sqrtNu * (1 / Math.sqrt(1 + (E - Epa) * 14)) : 0;
+        // 이전 환원 주사에서 남은 잔류 음극 전류 보정
+        const residualCathodic = -10 * sqrtNu * Math.exp(-Math.max(0, E - E_vertex) * 5);
+        current = peak + tail + residualCathodic;
+      }
+      arr.push({ frac, E, i: current });
+    }
+    return arr;
+  }, [scanRate, eZero, reversible]);
+
+  const curIdx = Math.min(totalPoints, Math.round(sweepProgress * totalPoints));
+  const curPt = cvCurve[curIdx];
+
+  const shift = reversible ? 0.0296 : 0.075;
+  const Epc_val = eZero - shift;
+  const Epa_val = eZero + shift;
+  const deltaEp_mV = Math.round((Epa_val - Epc_val) * 1000);
+  const ip_uA = (38 * Math.sqrt(scanRate / 100) * (reversible ? 1.0 : 0.78)).toFixed(1);
+
+  // 전극 계면 농도 비율 ([Red] 비율) 계산 (네른스트/동역학 근사)
+  const surfRedFraction = 1 / (1 + Math.exp(((curPt.E - eZero) * 38.9) / (reversible ? 1 : 2.2)));
+
+  const cardBg = dark ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-slate-200 shadow-sm';
+  const subBg = dark ? 'bg-slate-950/70 border-slate-800' : 'bg-slate-50 border-slate-200';
+
+  return (
+    <div className="space-y-5">
+      {/* 컨트롤 */}
+      <div className={`p-4 rounded-2xl border ${cardBg} grid grid-cols-1 md:grid-cols-3 gap-4 items-center`}>
+        <div className="space-y-1">
+          <div className="flex justify-between text-xs font-medium">
+            <span className="text-cyan-400 font-semibold">1. 전위 주사 속도 (Scan Rate, ν)</span>
+            <span className="font-mono font-bold">{scanRate} mV/s</span>
+          </div>
+          <input
+            type="range"
+            min="25"
+            max="400"
+            step="25"
+            value={scanRate}
+            onChange={(e) => setScanRate(parseInt(e.target.value, 10))}
+            className="w-full accent-cyan-500"
+          />
+          <p className="text-[11px] text-slate-400">Randles-Sevcik 식: 봉우리 전류 ip ∝ √ν</p>
+        </div>
+
+        <div className="space-y-1">
+          <div className="flex justify-between text-xs font-medium">
+            <span className="text-emerald-400 font-semibold">2. 형식 표준전위 (E°′)</span>
+            <span className="font-mono font-bold">+{eZero.toFixed(2)} V</span>
+          </div>
+          <input
+            type="range"
+            min="0.05"
+            max="0.38"
+            step="0.01"
+            value={eZero}
+            onChange={(e) => setEZero(parseFloat(e.target.value))}
+            className="w-full accent-emerald-500"
+          />
+          <p className="text-[11px] text-slate-400">Fe(CN)₆³⁻ + e⁻ ⇌ Fe(CN)₆⁴⁻ 기준 전위</p>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="text-xs font-semibold text-amber-400">3. 전극 전자전달 속도론</div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setReversible(true)}
+              className={`flex-1 py-1.5 rounded-lg text-xs font-semibold border ${
+                reversible
+                  ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
+                  : dark
+                  ? 'bg-slate-800 border-slate-700 text-slate-400'
+                  : 'bg-slate-100 border-slate-300 text-slate-600'
+              }`}
+            >
+              가역 (ΔEp ≈ 59 mV)
+            </button>
+            <button
+              onClick={() => setReversible(false)}
+              className={`flex-1 py-1.5 rounded-lg text-xs font-semibold border ${
+                !reversible
+                  ? 'bg-amber-500/20 border-amber-500 text-amber-300'
+                  : dark
+                  ? 'bg-slate-800 border-slate-700 text-slate-400'
+                  : 'bg-slate-100 border-slate-300 text-slate-600'
+              }`}
+            >
+              준가역 (느린 k⁰)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 전극 확산층 뷰 + 오리 모양 CV 그래프 */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* 작업전극(WE) 계면 확산층 */}
+        <div className={`lg:col-span-5 p-4 rounded-2xl border ${cardBg} flex flex-col justify-between`}>
+          <div>
+            <div className="flex justify-between items-center mb-2">
+              <h3 className="text-sm font-bold flex items-center gap-2">
+                <Zap className="w-4 h-4 text-amber-400" />
+                작업전극(WE) 표면 확산층 농도 구배
+              </h3>
+              <button
+                onClick={() => setSweeping(!sweeping)}
+                className="p-1.5 rounded-lg bg-cyan-600 text-white"
+              >
+                {sweeping ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+              </button>
+            </div>
+
+            <div className={`p-3 rounded-xl border ${subBg}`}>
+              <svg viewBox="0 0 280 205" className="w-full h-auto">
+                {/* 작업전극 금속판 */}
+                <rect x="14" y="18" width="38" height="168" rx="4" fill="#f59e0b" opacity="0.85" />
+                <text
+                  x="33"
+                  y="102"
+                  textAnchor="middle"
+                  fontSize="10"
+                  fontWeight="bold"
+                  fill="#0f172a"
+                  transform="rotate(-90 33 102)"
+                >
+                  작업전극 (Pt / Glassy C)
+                </text>
+
+                {/* 확산층 영역 */}
+                <rect
+                  x="52"
+                  y="18"
+                  width="212"
+                  height="168"
+                  fill={surfRedFraction > 0.5 ? 'rgba(16, 185, 129, 0.14)' : 'rgba(56, 189, 248, 0.14)'}
+                />
+
+                {/* [Ox] 농도 프로파일 (파란색) */}
+                <polyline
+                  fill="none"
+                  stroke="#38bdf8"
+                  strokeWidth="2.4"
+                  points={Array.from({ length: 25 })
+                    .map((_, idx) => {
+                      const dist = idx / 24; // 0(전극표면) -> 1(벌크용액)
+                      const cOx = (1 - surfRedFraction) * (1 - dist) + 1.0 * dist;
+                      return `${52 + dist * 208},${175 - cOx * 140}`;
+                    })
+                    .join(' ')}
+                />
+
+                {/* [Red] 농도 프로파일 (초록색) */}
+                <polyline
+                  fill="none"
+                  stroke="#10b981"
+                  strokeWidth="2.4"
+                  points={Array.from({ length: 25 })
+                    .map((_, idx) => {
+                      const dist = idx / 24;
+                      const cRed = surfRedFraction * (1 - dist);
+                      return `${52 + dist * 208},${175 - cRed * 140}`;
+                    })
+                    .join(' ')}
+                />
+
+                <text x="64" y="34" fontSize="9.5" fill="#38bdf8" fontWeight="bold">
+                  ― [Ox] (페리사이안화)
+                </text>
+                <text x="64" y="48" fontSize="9.5" fill="#10b981" fontWeight="bold">
+                  ― [Red] (페로사이안화)
+                </text>
+                <text x="158" y="198" textAnchor="middle" fontSize="9.5" fill="#94a3b8">
+                  전극 표면으로부터 거리 (x) → 벌크 용액
+                </text>
+              </svg>
+            </div>
+          </div>
+
+          {/* 전기화학 파라미터 요약 */}
+          <div className={`mt-3 p-3 rounded-xl border ${subBg} grid grid-cols-3 gap-2 text-center`}>
+            <div>
+              <div className="text-[10px] text-slate-400">봉우리 전류 |ip|</div>
+              <div className="text-sm font-mono font-bold text-cyan-400">{ip_uA} μA</div>
+            </div>
+            <div>
+              <div className="text-[10px] text-slate-400">봉우리 전위차 ΔEp</div>
+              <div className="text-sm font-mono font-bold text-amber-400">{deltaEp_mV} mV</div>
+            </div>
+            <div>
+              <div className="text-[10px] text-slate-400">현재 전위 E</div>
+              <div className="text-sm font-mono font-bold text-emerald-400">{curPt.E.toFixed(2)} V</div>
+            </div>
+          </div>
+        </div>
+
+        {/* 오리 모양 순환전압전류그림 (Duck-shaped Voltammogram) */}
+        <div className={`lg:col-span-7 p-4 rounded-2xl border ${cardBg}`}>
+          <div className="flex justify-between items-center mb-2">
+            <span className="text-xs font-bold text-cyan-400">순환전압전류그림 (i vs E, IUPAC 관례)</span>
+            <span className="text-[11px] font-mono text-slate-400">
+              {sweepProgress <= 0.5 ? '정방향 주사 (환원 i_pc)' : '역방향 주사 (산화 i_pa)'}
+            </span>
+          </div>
+
+          <div className={`p-3 rounded-xl border ${subBg}`}>
+            <svg viewBox="0 0 430 245" className="w-full h-auto">
+              {/* 전류 0 기준선 */}
+              <line x1="40" y1="122" x2="405" y2="122" stroke="#64748b" strokeWidth="1.2" />
+
+              {/* 전위 눈금 (-0.2V ~ +0.6V) */}
+              {[-0.2, 0.0, 0.2, 0.4, 0.6].map((eVal) => {
+                const x = 40 + ((eVal + 0.2) / 0.8) * 365;
+                return (
+                  <g key={eVal}>
+                    <line x1={x} y1="20" x2={x} y2="220" stroke={dark ? '#1e293b' : '#e2e8f0'} />
+                    <text x={x} y="234" textAnchor="middle" fontSize="9.5" fill="#94a3b8">
+                      {eVal >= 0 ? `+${eVal.toFixed(1)}` : eVal.toFixed(1)} V
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* E°' 수직 보조선 */}
+              {(() => {
+                const xE0 = 40 + ((eZero + 0.2) / 0.8) * 365;
+                return (
+                  <g>
+                    <line x1={xE0} y1="20" x2={xE0} y2="220" stroke="#10b981" strokeDasharray="3,3" />
+                    <text x={xE0 + 4} y="32" fontSize="9.5" fill="#10b981" fontWeight="bold">
+                      E°′={eZero.toFixed(2)}V
+                    </text>
+                  </g>
+                );
+              })()}
+
+              {/* 전체 오리 모양 가이드 곡선 (희미하게) */}
+              <polyline
+                fill="none"
+                stroke="#475569"
+                strokeWidth="1.5"
+                strokeDasharray="3,3"
+                points={cvCurve
+                  .map((p) => `${40 + ((p.E + 0.2) / 0.8) * 365},${122 - p.i * 1.15}`)
+                  .join(' ')}
+              />
+
+              {/* 현재 주사 진행 실선 */}
+              <polyline
+                fill="none"
+                stroke="#06b6d4"
+                strokeWidth="2.6"
+                points={cvCurve
+                  .slice(0, curIdx + 1)
+                  .map((p) => `${40 + ((p.E + 0.2) / 0.8) * 365},${122 - p.i * 1.15}`)
+                  .join(' ')}
+              />
+
+              {/* 현재 주사 위치 마커 */}
+              <circle
+                cx={40 + ((curPt.E + 0.2) / 0.8) * 365}
+                cy={122 - curPt.i * 1.15}
+                r="5.5"
+                fill="#f59e0b"
+                stroke="#fff"
+                strokeWidth="1.5"
+              />
+
+              <text x="52" y="34" fontSize="9.5" fill="#10b981">
+                ↑ 양극 산화 전류 (i_pa)
+              </text>
+              <text x="52" y="214" fontSize="9.5" fill="#f43f5e">
+                ↓ 음극 환원 전류 (i_pc)
+              </text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 11. 메인 통합 애플리케이션 (분석화학 전공 실험실)
+// ============================================================================
+
+const LAB_ROOMS = [
+  {
+    id: 'room1',
+    name: '제1실: 기초·평형 분석실',
+    chapters: 'Ch. 5, 9~11',
+    icon: FlaskConical,
+    modules: [
+      { id: '1A', title: '1A. 다양성자 산-염기 적정 & 분율 조성(α) 연동기' },
+      { id: '1B', title: '1B. 표준물 첨가법 & 매트릭스 방해 보정' }
+    ]
+  },
+  {
+    id: 'room2',
+    name: '제2실: 분광분석실',
+    chapters: 'Ch. 18~20',
+    icon: Sparkles,
+    modules: [
+      { id: '2A', title: '2A. UV-Vis 광학 경로 & Beer-Lambert 편차' },
+      { id: '2B', title: '2B. FT-IR 마이컬슨 간섭계 & 푸리에 변환' }
+    ]
+  },
+  {
+    id: 'room3',
+    name: '제3실: 분리분석실',
+    chapters: 'Ch. 23~25',
+    icon: Layers,
+    modules: [
+      { id: '3A', title: '3A. 역상 HPLC & Van Deemter 확산 시뮬레이터' },
+      { id: '3B', title: '3B. 기체 크로마토그래피 (GC) 승온 분석' }
+    ]
+  },
+  {
+    id: 'room4',
+    name: '제4실: 질량·전기화학실',
+    chapters: 'Ch. 17, 22',
+    icon: Zap,
+    modules: [
+      { id: '4A', title: '4A. 사중극자(Quadrupole) 질량분석기 이온 필터' },
+      { id: '4B', title: '4B. 순환전압전류법 (Cyclic Voltammetry)' }
+    ]
+  }
+];
+
+const INITIAL_MISSIONS = [
+  {
+    id: 'm1',
+    room: '제1실 (1A)',
+    title: '인산(H₃PO₄) 생리학적 완충 구간 도달',
+    desc: '인산을 선택하고 NaOH를 적정하여 pH ≈ 7.20 부근에서 H₂PO₄⁻(α₁)와 HPO₄²⁻(α₂) 비율을 동일하게 맞추세요.',
+    targetModule: '1A',
+    completed: false
+  },
+  {
+    id: 'm2',
+    room: '제2실 (2A)',
+    title: 'UV-Vis Beer-Lambert 음의 편차 진단',
+    desc: 'KMnO₄ 최대 흡수 파장(525 nm)과 고농도(0.80 mM 이상) 조건에서 넓은 슬릿(다색광) 또는 화학 평형 편차를 활성화하세요.',
+    targetModule: '2A',
+    completed: false
+  },
+  {
+    id: 'm3',
+    room: '제3실 (3A)',
+    title: '역상 HPLC 바탕선 분리(Rs ≥ 1.5) & 고속 분석',
+    desc: '입자 크기(dp), 유기용매 비율(φ) 또는 기울기 용리를 조절하여 Rs ≥ 1.50 이면서 10분 이내에 나프탈렌까지 용출시키세요.',
+    targetModule: '3A',
+    completed: false
+  },
+  {
+    id: 'm4',
+    room: '제3실 (3B)',
+    title: 'GC 승온 분석으로 C6~C14 혼합물 최적화',
+    desc: '승온 속도(Ramp > 0 °C/min)와 최종 온도를 설정하여 C6~C14 알케인 5종을 18분 이내에 모두 분리 용출시키세요.',
+    targetModule: '3B',
+    completed: false
+  },
+  {
+    id: 'm5',
+    room: '제4실 (4A)',
+    title: '사중극자 MS에서 벤조일 이온(m/z 105) 고분해능 분리',
+    desc: 'Target m/z를 105로 고정하고 DC/RF 전압비(U/V)를 0.80 이상으로 높여 인접 이온(m/z 91, 119)을 차단하세요.',
+    targetModule: '4A',
+    completed: false
+  }
+];
+
+export default function App() {
+  const [dark, setDark] = useState(true);
+  const [activeRoom, setActiveRoom] = useState('room1');
+  const [activeModule, setActiveModule] = useState('1A');
+  const [missionDrawerOpen, setMissionDrawerOpen] = useState(false);
+  const [missions, setMissions] = useState(INITIAL_MISSIONS);
+
+  const handleRoomSelect = (roomId) => {
+    setActiveRoom(roomId);
+    const found = LAB_ROOMS.find((r) => r.id === roomId);
+    if (found && found.modules.length > 0) {
+      setActiveModule(found.modules[0].id);
+    }
+  };
+
+  const handleMissionComplete = (missionId) => {
+    setMissions((prev) =>
+      prev.map((m) => (m.id === missionId && !m.completed ? { ...m, completed: true } : m))
+    );
+  };
+
+  const completedCount = missions.filter((m) => m.completed).length;
+  const currentEquationData = EQUATIONS_DB[activeModule];
+
+  return (
+    <div
+      className={`min-h-screen transition-colors duration-200 ${
+        dark ? 'bg-slate-950 text-slate-100' : 'bg-slate-100 text-slate-900'
+      }`}
+    >
+      {/* 상단 헤더 */}
+      <header
+        className={`sticky top-0 z-30 border-b backdrop-blur-md ${
+          dark ? 'bg-slate-900/90 border-slate-800' : 'bg-white/90 border-slate-200'
+        }`}
+      >
+        <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/20">
+              <FlaskConical className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-base sm:text-lg font-extrabold tracking-tight">
+                  분석화학 전공 실험실 · Analytical Chemistry Lab
+                </h1>
+                <span className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-cyan-500/15 text-cyan-400 border border-cyan-500/30">
+                  Harris 9th Ed.
+                </span>
+              </div>
+              <p className="text-xs text-slate-400">
+                Quantitative Chemical Analysis · 습식 평형 및 기기분석 인터랙티브 시뮬레이터
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {/* 트러블슈팅 미션 버튼 */}
+            <button
+              onClick={() => setMissionDrawerOpen(true)}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 hover:opacity-95 transition flex items-center gap-2 shadow"
+            >
+              <Award className="w-4 h-4" />
+              <span>트러블슈팅 미션</span>
+              <span className="px-1.5 py-0.5 rounded-md bg-slate-950/20 font-mono">
+                {completedCount}/{missions.length}
+              </span>
+            </button>
+
+            {/* 다크/라이트 테마 토글 */}
+            <button
+              onClick={() => setDark(!dark)}
+              className={`p-2 rounded-xl border transition ${
+                dark
+                  ? 'bg-slate-800 border-slate-700 text-amber-400 hover:bg-slate-700'
+                  : 'bg-slate-100 border-slate-300 text-slate-700 hover:bg-slate-200'
+              }`}
+              title={dark ? '라이트 클린 모드로 전환' : '다크 실험실 모드로 전환'}
+            >
+              {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+          </div>
+        </div>
+
+        {/* 4대 전문 분석실 네비게이션 탭 */}
+        <div className="max-w-7xl mx-auto px-4 pb-2.5 pt-1 flex gap-2 overflow-x-auto">
+          {LAB_ROOMS.map((room) => {
+            const Icon = room.icon;
+            const isSelected = activeRoom === room.id;
+            return (
+              <button
+                key={room.id}
+                onClick={() => handleRoomSelect(room.id)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-2 border transition ${
+                  isSelected
+                    ? 'bg-cyan-600 border-cyan-500 text-white shadow-md shadow-cyan-600/20'
+                    : dark
+                    ? 'bg-slate-900 border-slate-800 text-slate-300 hover:bg-slate-800'
+                    : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                <Icon className="w-4 h-4" />
+                <span>{room.name}</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${
+                    isSelected ? 'bg-white/20 text-white' : 'bg-slate-500/15 text-slate-400'
+                  }`}
+                >
+                  {room.chapters}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </header>
+
+      {/* 메인 컨테이너 */}
+      <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+        {/* 하위 모듈 선택 필 & 현재 미션 힌트 배너 */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
+            {LAB_ROOMS.find((r) => r.id === activeRoom)?.modules.map((mod) => (
+              <button
+                key={mod.id}
+                onClick={() => setActiveModule(mod.id)}
+                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition flex items-center gap-2 ${
+                  activeModule === mod.id
+                    ? dark
+                      ? 'bg-slate-800 border-cyan-500 text-cyan-400 shadow'
+                      : 'bg-white border-cyan-600 text-cyan-700 shadow-sm'
+                    : dark
+                    ? 'bg-slate-900/50 border-slate-800 text-slate-400 hover:text-slate-200'
+                    : 'bg-slate-200/60 border-slate-300 text-slate-600 hover:bg-white'
+                }`}
+              >
+                <Sliders className="w-3.5 h-3.5" />
+                <span>{mod.title}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* 현재 모듈 연계 미션 배지 */}
+          {missions
+            .filter((m) => m.targetModule === activeModule)
+            .map((m) => (
+              <button
+                key={m.id}
+                onClick={() => setMissionDrawerOpen(true)}
+                className={`px-3 py-1.5 rounded-xl text-xs border flex items-center gap-2 transition ${
+                  m.completed
+                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
+                    : 'bg-amber-500/10 border-amber-500/30 text-amber-400 hover:bg-amber-500/20'
+                }`}
+              >
+                {m.completed ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
+                <span className="font-semibold">
+                  {m.completed ? `미션 완료: ${m.title}` : `진행 가능 미션: ${m.title}`}
+                </span>
+              </button>
+            ))}
+        </div>
+
+        {/* 활성 시뮬레이터 모듈 렌더링 */}
+        <section>
+          {activeModule === '1A' && (
+            <Module1ATitration dark={dark} onMissionUpdate={handleMissionComplete} />
+          )}
+          {activeModule === '1B' && <Module1BStandardAddition dark={dark} />}
+          {activeModule === '2A' && (
+            <Module2AUVVis dark={dark} onMissionUpdate={handleMissionComplete} />
+          )}
+          {activeModule === '2B' && <Module2BFTIR dark={dark} />}
+          {activeModule === '3A' && (
+            <Module3AHPLC dark={dark} onMissionUpdate={handleMissionComplete} />
+          )}
+          {activeModule === '3B' && (
+            <Module3BGC dark={dark} onMissionUpdate={handleMissionComplete} />
+          )}
+          {activeModule === '4A' && (
+            <Module4AQuadrupole dark={dark} onMissionUpdate={handleMissionComplete} />
+          )}
+          {activeModule === '4B' && <Module4BCV dark={dark} />}
+        </section>
+
+        {/* 하단: 교재 핵심 수식 카드 (Harris 9th Ed. Key Equations) */}
+        {currentEquationData && (
+          <section
+            className={`p-5 rounded-2xl border ${
+              dark ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-cyan-400" />
+                <h2 className="text-sm font-bold">
+                  교재 핵심 수식 카드 · {currentEquationData.title}
+                </h2>
+              </div>
+              <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-400">
+                {currentEquationData.chapter}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              {/* 수식 블록 */}
+              <div className="lg:col-span-6 space-y-2.5">
+                {currentEquationData.formulas.map((f, idx) => (
+                  <div
+                    key={idx}
+                    className={`p-3.5 rounded-xl border ${
+                      dark ? 'bg-slate-950/80 border-slate-800' : 'bg-slate-50 border-slate-200'
+                    }`}
+                  >
+                    <div className="text-[11px] font-semibold text-cyan-400 mb-1">{f.label}</div>
+                    <div className="text-sm sm:text-base font-mono font-bold tracking-wide text-emerald-400">
+                      {f.tex}
+                    </div>
+                    <div className="text-xs text-slate-400 mt-1 font-mono">{f.sub}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* 변수 해설 */}
+              <div
+                className={`lg:col-span-6 p-3.5 rounded-xl border space-y-2 ${
+                  dark ? 'bg-slate-950/80 border-slate-800' : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <div className="text-xs font-bold text-slate-400 flex items-center gap-1.5">
+                  <Info className="w-3.5 h-3.5 text-cyan-400" />
+                  수식 변수 및 물리·화학적 의미
+                </div>
+                <ul className="space-y-2 text-xs">
+                  {currentEquationData.variables.map((v, i) => (
+                    <li key={i} className="flex items-start gap-2">
+                      <span className="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-400 font-mono font-bold whitespace-nowrap">
+                        {v.sym}
+                      </span>
+                      <span className={dark ? 'text-slate-300' : 'text-slate-700'}>{v.desc}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+
+      {/* 실험실 트러블슈팅 미션 드로어 모달 */}
+      {missionDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs">
+          <div
+            className={`w-full max-w-md h-full p-5 overflow-y-auto border-l flex flex-col justify-between ${
+              dark ? 'bg-slate-900 border-slate-800 text-slate-100' : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b pb-3 border-slate-700/50">
+                <div className="flex items-center gap-2">
+                  <Award className="w-5 h-5 text-amber-400" />
+                  <h2 className="text-base font-bold">실험실 트러블슈팅 미션</h2>
+                </div>
+                <button
+                  onClick={() => setMissionDrawerOpen(false)}
+                  className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <p className="text-xs text-slate-400 leading-relaxed">
+                각 분석실 시뮬레이터의 파라미터를 조작하여 아래 5가지 실제 실험실 문제를 해결하세요. 조건이 만족되면
+                자동으로 완료 배지가 부여됩니다.
+              </p>
+
+              <div className="space-y-3">
+                {missions.map((m) => (
+                  <div
+                    key={m.id}
+                    className={`p-3.5 rounded-xl border transition ${
+                      m.completed
+                        ? 'bg-emerald-500/10 border-emerald-500/40'
+                        : dark
+                        ? 'bg-slate-950/80 border-slate-800'
+                        : 'bg-slate-50 border-slate-200'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        {m.completed ? (
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                        ) : (
+                          <Circle className="w-4 h-4 text-slate-500 shrink-0" />
+                        )}
+                        <span className="text-[11px] font-mono text-cyan-400 font-bold">{m.room}</span>
+                      </div>
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          m.completed
+                            ? 'bg-emerald-500 text-slate-950'
+                            : 'bg-slate-700 text-slate-300'
+                        }`}
+                      >
+                        {m.completed ? 'PASS' : '진행 중'}
+                      </span>
+                    </div>
+                    <h3 className="text-xs font-bold mt-1.5">{m.title}</h3>
+                    <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">{m.desc}</p>
+                    <button
+                      onClick={() => {
+                        const targetRoom = LAB_ROOMS.find((r) =>
+                          r.modules.some((mod) => mod.id === m.targetModule)
+                        );
+                        if (targetRoom) setActiveRoom(targetRoom.id);
+                        setActiveModule(m.targetModule);
+                        setMissionDrawerOpen(false);
+                      }}
+                      className="mt-2.5 text-[11px] font-semibold text-cyan-400 hover:underline flex items-center gap-1"
+                    >
+                      <span>해당 실험실로 이동</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-slate-800 flex justify-between items-center text-xs">
+              <span className="text-slate-400">
+                달성률: <strong className="text-emerald-400">{completedCount} / {missions.length}</strong>
+              </span>
+              <button
+                onClick={() => setMissions(INITIAL_MISSIONS)}
+                className="text-slate-400 hover:text-slate-200 underline"
+              >
+                미션 기록 초기화
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
