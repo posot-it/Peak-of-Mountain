@@ -1442,21 +1442,37 @@
       const showGhost = document.getElementById('symGhostToggle').checked;
       const showOverlay = document.getElementById('symOverlayToggle') ? document.getElementById('symOverlayToggle').checked : true;
 
+      // 분자별 실제 3D 주축 방향 (BF3, PtCl4, H2O2는 Z축이 주축 / 나머지는 Y축이 주축)
+      const isZAxis = ['BF3', 'PtCl4', 'H2O2'].includes(mol.id);
+
       const transformed = mol.atoms.map(a => {
         let { x, y, z } = a;
         const ang = mol.pg.includes('5') ? (2 * Math.PI) / 5 : (mol.pg.includes('4') ? Math.PI / 2 : (mol.pg.includes('3') ? (2 * Math.PI) / 3 : Math.PI));
+
         if (symState.op === 'rotate') {
-          const nx = x * Math.cos(ang) - z * Math.sin(ang);
-          const nz = x * Math.sin(ang) + z * Math.cos(ang);
-          x = nx; z = nz;
+          if (isZAxis) {
+            const nx = x * Math.cos(ang) - y * Math.sin(ang);
+            const ny = x * Math.sin(ang) + y * Math.cos(ang);
+            x = nx; y = ny;
+          } else {
+            const nx = x * Math.cos(ang) - z * Math.sin(ang);
+            const nz = x * Math.sin(ang) + z * Math.cos(ang);
+            x = nx; z = nz;
+          }
         } else if (symState.op === 'reflect') {
           x = -x;
         } else if (symState.op === 'invert') {
           x = -x; y = -y; z = -z;
         } else if (symState.op === 'improper') {
-          const nx = x * Math.cos(ang) - z * Math.sin(ang);
-          const nz = x * Math.sin(ang) + z * Math.cos(ang);
-          x = nx; z = nz; y = -y;
+          if (isZAxis) {
+            const nx = x * Math.cos(ang) - y * Math.sin(ang);
+            const ny = x * Math.sin(ang) + y * Math.cos(ang);
+            x = nx; y = ny; z = -z;
+          } else {
+            const nx = x * Math.cos(ang) - z * Math.sin(ang);
+            const nz = x * Math.sin(ang) + z * Math.cos(ang);
+            x = nx; z = nz; y = -y;
+          }
         }
         return { ...a, ...project3D(x, y, z, symState.rotX, symState.rotY) };
       });
@@ -1472,44 +1488,80 @@
         </defs>
       `;
 
-      // 대칭 요소 오버레이 (주축 Cn, 거울면 σv/σh, 반전 중심 i, 반사회전 Sn)
+      // ★ 3D 좌표를 통과하는 대칭 요소 (분자와 함께 회전!)
       if (showOverlay || symState.op !== 'identity') {
+        // 1) 주축 (Cn) 3D 선분 & 주축 둘레 3D 회전 궤도 화살표
+        const axTop = isZAxis ? project3D(0, 0, 128, symState.rotX, symState.rotY) : project3D(0, -128, 0, symState.rotX, symState.rotY);
+        const axBot = isZAxis ? project3D(0, 0, -128, symState.rotX, symState.rotY) : project3D(0, 128, 0, symState.rotX, symState.rotY);
+
+        const ringPts = [];
+        for (let k = 0; k <= 16; k++) {
+          const t = (k / 16) * (Math.PI * 1.55);
+          const r = 24;
+          const p3 = isZAxis
+            ? project3D(r * Math.cos(t), r * Math.sin(t), 102, symState.rotX, symState.rotY)
+            : project3D(r * Math.cos(t), -102, r * Math.sin(t), symState.rotX, symState.rotY);
+          ringPts.push(`${p3.px.toFixed(1)},${p3.py.toFixed(1)}`);
+        }
+        const tip = ringPts[ringPts.length - 1].split(',');
+
         svgContent += `
-          <line x1="260" y1="26" x2="260" y2="326" stroke="#0F766E" stroke-width="2" stroke-dasharray="6,4" />
-          <path d="M 234 44 A 26 9 0 1 1 286 44" fill="none" stroke="#0F766E" stroke-width="2" />
-          <polygon points="286,44 280,39 282,48" fill="#0F766E" />
-          <rect x="292" y="26" width="66" height="20" rx="5" fill="#CCFBF1" stroke="#0F766E" stroke-width="1" />
-          <text x="325" y="39" text-anchor="middle" fill="#0F766E" font-size="11" font-weight="700">주축 (Cₙ)</text>
+          <line x1="${axBot.px}" y1="${axBot.py}" x2="${axTop.px}" y2="${axTop.py}" stroke="#0F766E" stroke-width="2.2" stroke-dasharray="6,4" />
+          <polyline points="${ringPts.join(' ')}" fill="none" stroke="#0F766E" stroke-width="2" />
+          <circle cx="${tip[0]}" cy="${tip[1]}" r="3.2" fill="#0F766E" />
+          <text x="${axTop.px + 10}" y="${axTop.py - 4}" fill="#0F766E" font-size="11" font-weight="700">주축 (Cₙ)</text>
         `;
 
+        // 2) 수직/이면각 거울면 (σv 또는 σd) — x = 0 평면 (주축을 포함하며 분자와 함께 회전)
         if (mol.flow.sigmav || symState.op === 'reflect') {
           const isRefOp = symState.op === 'reflect';
+          const corners = [
+            project3D(0, -105, -105, symState.rotX, symState.rotY),
+            project3D(0, -105, 105, symState.rotX, symState.rotY),
+            project3D(0, 105, 105, symState.rotX, symState.rotY),
+            project3D(0, 105, -105, symState.rotX, symState.rotY)
+          ];
+          const polyStr = corners.map(c => `${c.px.toFixed(1)},${c.py.toFixed(1)}`).join(' ');
           svgContent += `
-            <polygon points="260,55 325,95 325,295 260,255"
-              fill="#0284C7" fill-opacity="${isRefOp ? '0.22' : '0.09'}"
-              stroke="#0284C7" stroke-width="${isRefOp ? '2' : '1.2'}" stroke-dasharray="4,3" />
-            <text x="332" y="96" fill="#0284C7" font-size="11" font-weight="700">거울면 (σᵥ)</text>
+            <polygon points="${polyStr}"
+              fill="#0284C7" fill-opacity="${isRefOp ? '0.24' : '0.10'}"
+              stroke="#0284C7" stroke-width="${isRefOp ? '2' : '1.3'}" stroke-dasharray="4,3" />
+            <text x="${corners[1].px + 6}" y="${corners[1].py}" fill="#0284C7" font-size="11" font-weight="700">거울면 (σ)</text>
           `;
         }
 
+        // 3) 수평 거울면 (σh) 또는 반사회전(Sn) 기준면 — 주축에 수직인 3D 평면
         if (mol.flow.sigmah || symState.op === 'improper') {
           const isImp = symState.op === 'improper';
+          const hCorners = isZAxis
+            ? [
+                project3D(-105, -105, 0, symState.rotX, symState.rotY),
+                project3D(105, -105, 0, symState.rotX, symState.rotY),
+                project3D(105, 105, 0, symState.rotX, symState.rotY),
+                project3D(-105, 105, 0, symState.rotX, symState.rotY)
+              ]
+            : [
+                project3D(-105, 0, -105, symState.rotX, symState.rotY),
+                project3D(105, 0, -105, symState.rotX, symState.rotY),
+                project3D(105, 0, 105, symState.rotX, symState.rotY),
+                project3D(-105, 0, 105, symState.rotX, symState.rotY)
+              ];
+          const hPoly = hCorners.map(c => `${c.px.toFixed(1)},${c.py.toFixed(1)}`).join(' ');
           svgContent += `
-            <ellipse cx="260" cy="175" rx="145" ry="34"
-              fill="${isImp ? '#7C3AED' : '#0D9488'}" fill-opacity="${isImp ? '0.18' : '0.08'}"
+            <polygon points="${hPoly}"
+              fill="${isImp ? '#7C3AED' : '#0D9488'}" fill-opacity="${isImp ? '0.20' : '0.09'}"
               stroke="${isImp ? '#7C3AED' : '#0D9488'}" stroke-width="1.5" stroke-dasharray="5,3" />
-            <text x="412" y="179" fill="${isImp ? '#7C3AED' : '#0D9488'}" font-size="11" font-weight="700">${isImp ? 'Sₙ = σₕ·Cₙ' : '수평면 (σₕ)'}</text>
+            <text x="${hCorners[1].px + 6}" y="${hCorners[1].py}" fill="${isImp ? '#7C3AED' : '#0D9488'}" font-size="11" font-weight="700">${isImp ? 'Sₙ = σₕ·Cₙ' : '수평면 (σₕ)'}</text>
           `;
         }
 
+        // 4) 반전 중심 (i) — 3D 원점 (0,0,0) 및 대칭 연결선
         const hasInv = mol.elements.some(e => e.includes('i')) || symState.op === 'invert';
         if (hasInv) {
+          const center3D = project3D(0, 0, 0, symState.rotX, symState.rotY);
           svgContent += `
-            <circle cx="260" cy="175" r="14" fill="#F59E0B" fill-opacity="0.22" stroke="#D97706" stroke-width="1.8" stroke-dasharray="3,2" />
-            <line x1="244" y1="175" x2="276" y2="175" stroke="#D97706" stroke-width="1.5" />
-            <line x1="260" y1="159" x2="260" y2="191" stroke="#D97706" stroke-width="1.5" />
-            <rect x="135" y="295" width="96" height="20" rx="5" fill="#FEF3C7" stroke="#D97706" stroke-width="1" />
-            <text x="183" y="308" text-anchor="middle" fill="#B45309" font-size="10.5" font-weight="700">반전 중심 (i) 존재</text>
+            <circle cx="${center3D.px}" cy="${center3D.py}" r="13" fill="#F59E0B" fill-opacity="0.25" stroke="#D97706" stroke-width="2" stroke-dasharray="3,2" />
+            <text x="${center3D.px + 15}" y="${center3D.py - 10}" fill="#B45309" font-size="11" font-weight="700">반전 중심 (i)</text>
           `;
         }
       }
