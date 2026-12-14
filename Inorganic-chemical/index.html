@@ -186,6 +186,16 @@
                 <input id="symGhostToggle" type="checkbox" checked onchange="renderLab1()" class="accent-teal-700" />
                 <span>원래 위치 잔상 비교</span>
               </label>
+              <div class="flex items-center gap-3">
+                <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                  <input id="symOverlayToggle" type="checkbox" checked onchange="renderLab1()" class="accent-teal-700" />
+                  <span>대칭 요소(Cₙ·σ·i) 표시</span>
+                </label>
+                <label class="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                  <input id="symGhostToggle" type="checkbox" checked onchange="renderLab1()" class="accent-teal-700" />
+                  <span>원래 위치 잔상 비교</span>
+                </label>
+              </div>
             </div>
 
             <div class="relative bg-slate-50 rounded-xl border border-slate-200 overflow-hidden flex items-center justify-center" style="min-height: 350px;">
@@ -1987,21 +1997,41 @@
         const x1 = p.x * cosY - p.z * sinY, z1 = p.x * sinY + p.z * cosY;
         const cosX = Math.cos(isoRotX), sinX = Math.sin(isoRotX);
         const y2 = p.y * cosX - z1 * sinX, z2 = p.y * sinX + z1 * cosX;
-        return { px: cx + x1, py: cy + y2, depth: z2, t: p.t };
+        const scale = 270 / (270 - z2);
+        return { px: cx + x1 * scale, py: cy + y2 * scale, depth: z2, scale, t: p.t };
       });
+
+      const backPts = pts.filter(p => p.depth < 0).sort((a, b) => a.depth - b.depth);
+      const frontPts = pts.filter(p => p.depth >= 0).sort((a, b) => a.depth - b.depth);
+
+      const drawLigand = (p, isFront) => {
+        const isB = p.t === 'B';
+        const baseR = isB ? 13.5 : 11.5;
+        const r = baseR * p.scale;
+        return `
+          <g opacity="${isFront ? '1' : '0.58'}">
+            <line x1="${cx}" y1="${cy}" x2="${p.px}" y2="${p.py}"
+              stroke="${isFront ? '#475569' : '#CBD5E1'}"
+              stroke-width="${isFront ? '3.4' : '2'}"
+              ${isFront ? '' : 'stroke-dasharray="3,2"'} />
+            <circle cx="${p.px}" cy="${p.py}" r="${r}"
+              fill="${isB ? '#DC2626' : '#0284C7'}"
+              stroke="${isFront ? '#0F172A' : '#FFFFFF'}"
+              stroke-width="${isFront ? '2' : '1.2'}" />
+            <text x="${p.px}" y="${p.py + 3.5}" text-anchor="middle" fill="#FFF" font-size="${Math.max(8.5, 10 * p.scale)}" font-weight="700">${p.t}</text>
+            ${isFront && p.depth > 25 ? `<text x="${p.px}" y="${p.py - r - 3}" text-anchor="middle" fill="#0F766E" font-size="8" font-weight="700">앞</text>` : ''}
+          </g>
+        `;
+      };
 
       let s = '';
-      pts.forEach(p => {
-        s += `<line x1="${cx}" y1="${cy}" x2="${p.px}" y2="${p.py}" stroke="#94A3B8" stroke-width="2.5" />`;
-      });
-      s += `<circle cx="${cx}" cy="${cy}" r="16" fill="#475569" stroke="#FFF" stroke-width="1.5" />
+      // 1) 뒤쪽 리간드 & 결합 먼저 그리기
+      backPts.forEach(p => { s += drawLigand(p, false); });
+      // 2) 중심 금속 M 그리기
+      s += `<circle cx="${cx}" cy="${cy}" r="16.5" fill="#334155" stroke="#FFF" stroke-width="2" />
             <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="#FFF" font-size="11" font-weight="700">M</text>`;
-
-      [...pts].sort((a, b) => a.depth - b.depth).forEach(p => {
-        const isB = p.t === 'B';
-        s += `<circle cx="${p.px}" cy="${p.py}" r="${isB ? 13 : 11.5}" fill="${isB ? '#DC2626' : '#0284C7'}" stroke="#FFF" stroke-width="1.5" />
-              <text x="${p.px}" y="${p.py + 4}" text-anchor="middle" fill="#FFF" font-size="10" font-weight="700">${p.t}</text>`;
-      });
+      // 3) 앞쪽 리간드 & 결합을 M 위에 덮어 그리기
+      frontPts.forEach(p => { s += drawLigand(p, true); });
       return s;
     }
 
