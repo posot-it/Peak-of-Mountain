@@ -1011,6 +1011,7 @@
             <div class="inspector-desc" id="inspector-desc">
               위 실험 장치 도식에서 광원, 컬럼, 전극, 검출기 등 원하는 부품을 클릭하면 해당 부품의 물리·화학적 작동 원리를 확인할 수 있습니다.
             </div>
+            <div class="btn-row" id="inspector-part-btns" style="margin-top:8px;"></div>
           </div>
           <div class="inspector-eq mono" id="inspector-eq">Select a component</div>
         </div>
@@ -1473,6 +1474,22 @@
       // Build Controls & Render Module
       buildControls(modId);
       renderModule();
+    }
+
+    function updateTopNavHighlight(activeKey) {
+      ['home', 'room1', 'room2', 'room3', 'room4'].forEach(k => {
+        const el = document.getElementById('nav-' + k);
+        if (el) el.classList.toggle('active', k === activeKey);
+      });
+    }
+
+    function inspectPart(partKey) {
+      const info = INSPECTORS[state.moduleId]?.[partKey];
+      if (!info) return;
+      state.inspector = partKey;
+      document.getElementById('inspector-title').textContent = '부품 정밀 진단 · ' + info.title;
+      document.getElementById('inspector-desc').textContent = info.desc;
+      document.getElementById('inspector-eq').textContent = info.eq;
     }
 
     function updateTopNavHighlight(activeKey) {
@@ -2724,7 +2741,7 @@
           </text>
 
           <!-- Mobile Phase Reservoir -->
-          <g class="svg-clickable" onclick="inspectPart('reservoir')">
+          <g class="svg-clickable" onmousedown="inspectPart('reservoir')" onclick="inspectPart('reservoir')">
             <rect x="48" y="76" width="66" height="86" rx="8" fill="#EFF6FF" stroke="#1D4ED8" stroke-width="1.6"/>
             <rect x="50" y="102" width="62" height="58" rx="6" fill="#BFDBFE"/>
             <text x="81" y="135" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1E3A8A">이동상</text>
@@ -2732,7 +2749,7 @@
           </g>
 
           <!-- Pump & Injector -->
-          <g class="svg-clickable" onclick="inspectPart('pump')">
+          <g class="svg-clickable" onmousedown="inspectPart('pump')" onmousedown="inspectPart('pump')" onclick="inspectPart('pump')">
             <line x1="114" y1="120" x2="145" y2="120" stroke="#475569" stroke-width="2"/>
             <rect x="145" y="96" width="62" height="48" rx="8" fill="#F8FAFC" stroke="#334155" stroke-width="1.6"/>
             <text x="176" y="124" text-anchor="middle" font-size="11" font-weight="700" fill="#0F172A">고압 펌프</text>
@@ -2740,7 +2757,7 @@
           </g>
 
           <!-- C18 Packed Column Cross-section with Migrating Sample Bands -->
-          <g class="svg-clickable" onclick="inspectPart('column')">
+          <g class="svg-clickable" onmousedown="inspectPart('column')" onclick="inspectPart('column')">
             <rect x="245" y="88" width="360" height="64" rx="10" fill="#F8FAFC" stroke="#0F766E" stroke-width="2"/>
             <!-- Silica packing texture dots -->
             ${Array.from({length: 28}).map((_, i) => `
@@ -2763,7 +2780,7 @@
           </g>
 
           <!-- UV Detector -->
-          <g class="svg-clickable" onclick="inspectPart('detector')">
+          <g class="svg-clickable" onmousedown="inspectPart('detector')" onclick="inspectPart('detector')">
             <line x1="605" y1="120" x2="635" y2="120" stroke="#475569" stroke-width="2"/>
             <rect x="635" y="88" width="122" height="64" rx="10" fill="#0F172A"/>
             <text x="696" y="112" text-anchor="middle" font-size="10" fill="#94A3B8">UV DETECTOR</text>
@@ -2904,14 +2921,14 @@
           </text>
 
           <!-- Carrier Gas -->
-          <g class="svg-clickable" onclick="inspectPart('gas')">
+          <g class="svg-clickable" onmousedown="inspectPart('gas')" onclick="inspectPart('gas')">
             <rect x="46" y="76" width="54" height="86" rx="16" fill="#F1F5F9" stroke="#475569" stroke-width="1.6"/>
             <text x="73" y="123" text-anchor="middle" font-size="11" font-weight="700" fill="#0F172A">He 가스</text>
             <text x="73" y="177" text-anchor="middle" font-size="10" fill="#475569">${flowGas.toFixed(1)} mL/m</text>
           </g>
 
           <!-- Heated Injector -->
-          <g class="svg-clickable" onclick="inspectPart('injector')">
+          <g class="svg-clickable" onmousedown="inspectPart('injector')" onclick="inspectPart('injector')">
             <line x1="100" y1="120" x2="132" y2="120" stroke="#475569" stroke-width="2"/>
             <rect x="132" y="94" width="66" height="52" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="1.6"/>
             <text x="165" y="118" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400E">기화 주입구</text>
@@ -2919,7 +2936,7 @@
           </g>
 
           <!-- Temperature-Programmed Oven & Capillary Coil -->
-          <g class="svg-clickable" onclick="inspectPart('oven')">
+          <g class="svg-clickable" onmousedown="inspectPart('oven')" onclick="inspectPart('oven')">
             <rect x="224" y="64" width="380" height="114" rx="12" fill="${ovenFill}" stroke="#EA580C" stroke-width="2"/>
             <line x1="198" y1="120" x2="238" y2="120" stroke="#475569" stroke-width="2"/>
             <line x1="590" y1="120" x2="635" y2="120" stroke="#475569" stroke-width="2"/>
@@ -2942,7 +2959,7 @@
           </g>
 
           <!-- FID Detector -->
-          <g class="svg-clickable" onclick="inspectPart('fid')">
+          <g class="svg-clickable" onmousedown="inspectPart('fid')" onclick="inspectPart('fid')">
             <rect x="635" y="88" width="120" height="64" rx="10" fill="#0F172A"/>
             <text x="695" y="112" text-anchor="middle" font-size="10" fill="#94A3B8">FID DETECTOR</text>
             <text x="695" y="133" text-anchor="middle" font-size="13" font-weight="700" fill="#FBBF24">H₂/Air 불꽃</text>
