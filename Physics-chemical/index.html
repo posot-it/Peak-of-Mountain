@@ -230,17 +230,7 @@
 
       /* 1A: 카르노 피스톤 열기관 */
       if (moduleId === "1A") {
-        const { th, tc, stage, stageName, curV, curP, eff, pistonX } = p;
-        const gasHue = stage === 1 ? "#EF4444" : stage === 2 ? "#F59E0B" : stage === 3 ? "#0EA5E9" : "#0F766E";
-        return (
-          <PhysicalSchematic
-              moduleId="1A"
-              isPlaying={isPlaying}
-              setIsPlaying={setIsPlaying}
-              tick={tick}
-              p={{ th, tc, stage, stageName, curV, curP, eff, pistonX }}
-            />
-        );
+        return null;
       }
 
       /* 1B: 반데르발스 실제 기체 */
@@ -694,8 +684,6 @@
       // 공통 애니메이션 프레임 상태
       const [isPlaying, setIsPlaying] = useState(true);
       const [tick, setTick] = useState(0);
-      const [isPlaying, setIsPlaying] = useState(true);
-      const [tick, setTick] = useState(0);
       const [carnotSubTab, setCarnotSubTab] = useState("PV");
       const [vdwGas, setVdwGas] = useState("CO2");
       const [boxSubTab, setBoxSubTab] = useState("WAVE");
@@ -922,19 +910,6 @@
               <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
                 <h4 className="text-sm font-bold text-slate-900">조작 변수 (1 mol 이상기체 기준)</h4>
                 <div>
-                  <div className="flex flex-wrap gap-1.5 mb-3">
-                  {Object.entries(GAS_PRESETS_VDW).map(([key, info]) => (
-                    <button
-                      key={key}
-                      onClick={() => setVdwGas(key)}
-                      className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors ${
-                        vdwGas === key ? "bg-teal-700 text-white border-teal-700" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                      }`}
-                    >
-                      {info.label}
-                    </button>
-                  ))}
-                </div>
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-slate-600 font-medium">고온 열원 온도 (T_H)</span>
                     <span className="font-mono-num font-bold text-rose-600">{th} K</span>
@@ -1137,59 +1112,25 @@
               p={{ vdwT, vdwVm, Tc, a, b, zFactor, chamberWidth }}
             />
 
-              <svg viewBox="0 0 560 150" className="w-full h-auto bg-slate-50/70 rounded-lg border border-slate-200/80">
-                {/* 압축 실린더 */}
-                <rect x="25" y="22" width="310" height="106" fill="none" stroke="#334155" strokeWidth="2.5" />
-                {/* 배제 부피 b 표시 영역 */}
-                <rect x="27" y="24" width="26" height="102" fill="#CBD5E1" opacity="0.65" />
-                <text x="40" y="78" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#334155" transform="rotate(-90 40 78)">배제부피 b</text>
-
-                {/* 기체 공간 */}
-                <rect x="53" y="24" width={chamberWidth} height="102" fill={isSubCritical ? "#E0F2FE" : "#F0FDFA"} opacity="0.6" />
-
-                {/* 분자간 인력 점선 & 유한 크기 분자 구 */}
-                {[0, 1, 2, 3, 4, 5, 6].map((i) => {
-                  const mx = 68 + ((i * 41 + tick * 1.4) % Math.max(25, chamberWidth - 25));
-                  const my = 38 + ((i * 33 + tick * 1.1) % 74);
-                  const nx = 68 + (((i + 1) * 41 + tick * 1.4) % Math.max(25, chamberWidth - 25));
-                  const ny = 38 + (((i + 1) * 33 + tick * 1.1) % 74);
-                  return (
-                    <g key={i}>
-                      {Math.hypot(mx - nx, my - ny) < 85 && (
-                        <line x1={mx} y1={my} x2={nx} y2={ny} stroke="#0F766E" strokeWidth="1.2" strokeDasharray="3 2" opacity="0.7" />
-                      )}
-                      <circle cx={mx} cy={my} r="6.5" fill="#0F766E" stroke="#FFFFFF" strokeWidth="1.5" />
-                    </g>
-                  );
-                })}
-
-                {/* 피스톤 */}
-                <rect x={53 + chamberWidth} y="24" width="12" height="102" fill="#475569" />
-
-                {/* 우측 요약 카드 */}
-                <g transform="translate(355, 22)">
-                  <rect x="0" y="0" width="185" height="106" rx="8" fill="#FFFFFF" stroke="#CBD5E1" />
-                  <text x="12" y="21" fontSize="10.5" fontWeight="700" fill="#0F172A">보정 항 기여도 (CO₂)</text>
-                  <text x="12" y="41" fontSize="10.5" fill="#334155" className="font-mono-num">
-                    임계온도 T_c = {Tc.toFixed(1)} K
-                  </text>
-                  <text x="12" y="59" fontSize="10.5" fill="#DC2626" className="font-mono-num">
-                    인력 감압 a/V_m² = -{(a / (vdwVm * vdwVm)).toFixed(1)} bar
-                  </text>
-                  <text x="12" y="77" fontSize="10.5" fill="#0F766E" className="font-mono-num">
-                    압축인자 Z = {zFactor.toFixed(3)}
-                  </text>
-                  <text x="12" y="95" fontSize="10" fill="#64748B">
-                    {zFactor < 1 ? "Z < 1 : 인력 우세 (더 쉽게 압축)" : "Z > 1 : 반발력(부피 b) 우세"}
-                  </text>
-                </g>
-              </svg>
-            </div>
+              
 
             {/* 2. 슬라이더 + PV / Z 전환 그래프 */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-                <h4 className="text-sm font-bold text-slate-900">상태 변수 조절 (CO₂: a=3.64, b=0.0427)</h4>
+                <h4 className="text-sm font-bold text-slate-900">실제 기체 선택 및 상태 변수 조절</h4>
+                <div className="flex flex-wrap gap-1.5">
+                  {Object.entries(GAS_PRESETS_VDW).map(([key, info]) => (
+                    <button
+                      key={key}
+                      onClick={() => setVdwGas(key)}
+                      className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors ${
+                        vdwGas === key ? "bg-teal-700 text-white border-teal-700" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                      }`}
+                    >
+                      {info.label}
+                    </button>
+                  ))}
+                </div>
                 <div>
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-slate-600 font-medium">절대 온도 (T) [T_c = 304.2 K]</span>
@@ -1369,40 +1310,23 @@
               p={{ mbT, mbM, vBarrier, fracAbove, vp, vavg, vrms }}
             />
 
-              <svg viewBox="0 0 560 145" className="w-full h-auto bg-slate-50/70 rounded-lg border border-slate-200/80">
-                <rect x="20" y="18" width="320" height="108" rx="6" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="1.5" />
-                {/* 활성화 에너지 반응벽 */}
-                <line x1="255" y1="22" x2="255" y2="122" stroke="#D97706" strokeWidth="2" strokeDasharray="4 3" />
-                <text x="260" y="34" fontSize="9.5" fontWeight="700" fill="#B45309">장벽 v ≥ {vBarrier} m/s</text>
-
-                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => {
-                  const baseV = (0.4 + (i % 5) * 0.35) * speedScale;
-                  const isFast = baseV * 450 >= vBarrier;
-                  const px = 32 + ((i * 53 + tick * baseV * 3.2) % 295);
-                  const py = 30 + ((i * 29 + tick * baseV * 2.1) % 86);
-                  return (
-                    <g key={i}>
-                      <circle cx={px} cy={py} r="4.5" fill={isFast ? "#D97706" : "#0F766E"} />
-                      <line x1={px} y1={py} x2={px + baseV * 10} y2={py} stroke={isFast ? "#D97706" : "#0F766E"} strokeWidth="1.5" />
-                    </g>
-                  );
-                })}
-
-                <g transform="translate(355, 18)">
-                  <rect x="0" y="0" width="185" height="108" rx="8" fill="#FFFFFF" stroke="#CBD5E1" />
-                  <text x="12" y="21" fontSize="10.5" fontWeight="700" fill="#0F172A">3대 특성 속력 비교</text>
-                  <text x="12" y="42" fontSize="10.5" fill="#0F766E" className="font-mono-num">최빈 v_p = {vp.toFixed(0)} m/s</text>
-                  <text x="12" y="60" fontSize="10.5" fill="#0284C7" className="font-mono-num">평균 v_avg = {vavg.toFixed(0)} m/s</text>
-                  <text x="12" y="78" fontSize="10.5" fill="#7C3AED" className="font-mono-num">제곱평균 v_rms = {vrms.toFixed(0)} m/s</text>
-                  <text x="12" y="96" fontSize="9.5" fill="#64748B">항상 v_p &lt; v_avg &lt; v_rms (1 : 1.13 : 1.22)</text>
-                </g>
-              </svg>
-            </div>
-
-            {/* 2. 슬라이더 + 분포 그래프 */}
+              {/* 2. 슬라이더 + 분포 그래프 */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
               <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 space-y-4">
-                <h4 className="text-sm font-bold text-slate-900">분포 조건 조작</h4>
+                <h4 className="text-sm font-bold text-slate-900">기체 프리셋 및 분포 조건 조작</h4>
+                <div className="flex flex-wrap gap-1.5">
+                  {GAS_PRESETS_MB.map((g) => (
+                    <button
+                      key={g.label}
+                      onClick={() => setMbM(g.M)}
+                      className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors ${
+                        mbM === g.M ? "bg-teal-700 text-white border-teal-700" : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                      }`}
+                    >
+                      {g.label}
+                    </button>
+                  ))}
+                </div>
                 <div>
                   <div className="flex justify-between text-xs mb-1">
                     <span className="text-slate-600 font-medium">기체 온도 (T)</span>
@@ -1554,57 +1478,13 @@
         return (
           <div className="space-y-6">
             {/* 1. 실험 상황 물리 도식 & 모션 */}
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-teal-700">실험 상황 물리 도식 · 등온 회분식 반응기 내 화학종 진화</span>
-                  <h3 className="text-base font-bold text-slate-900 mt-0.5">
-                    경과 시간 t = {activeT.toFixed(1)} s — [A] {(activeCur.a * 100).toFixed(0)}% · [B] {(activeCur.b * 100).toFixed(0)}% · [C] {(activeCur.c * 100).toFixed(0)}%
-                  </h3>
-                </div>
-                <button onClick={() => setIsPlaying(!isPlaying)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700">
-                  <Icon name={isPlaying ? "pause" : "play"} className="w-3.5 h-3.5" />
-                  {isPlaying ? "시간 정지 (수동 탐색)" : "시간 자동 진행"}
-                </button>
-              </div>
-
-              <svg viewBox="0 0 560 145" className="w-full h-auto bg-slate-50/70 rounded-lg border border-slate-200/80">
-                {/* 반응기 비커 */}
-                <rect x="24" y="18" width="230" height="108" rx="8" fill="#FFFFFF" stroke="#475569" strokeWidth="2" />
-                {Array.from({ length: 24 }).map((_, idx) => {
-                  const col = idx < nA ? "#0F766E" : idx < nA + nB ? "#D97706" : "#4F46E5";
-                  const cx = 42 + (idx % 6) * 34 + Math.sin(tick * 0.12 + idx) * 3;
-                  const cy = 35 + Math.floor(idx / 6) * 23 + Math.cos(tick * 0.12 + idx) * 3;
-                  return <circle key={idx} cx={cx} cy={cy} r="6.5" fill={col} />;
-                })}
-
-                {/* 메커니즘 화살표 도식 */}
-                <g transform="translate(272, 22)">
-                  <rect x="0" y="0" width="268" height="100" rx="8" fill="#FFFFFF" stroke="#CBD5E1" />
-                  <circle cx="38" cy="36" r="14" fill="#CCFBF1" stroke="#0F766E" strokeWidth="2" />
-                  <text x="38" y="40" textAnchor="middle" fontSize="12" fontWeight="700" fill="#0F766E">A</text>
-
-                  <line x1="56" y1="36" x2="104" y2="36" stroke="#475569" strokeWidth="1.8" />
-                  <polygon points="107,36 99,32 99,40" fill="#475569" />
-                  <text x="81" y="27" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0F766E">k₁={k1.toFixed(2)}</text>
-
-                  <circle cx="126" cy="36" r="14" fill="#FEF3C7" stroke="#D97706" strokeWidth="2" />
-                  <text x="126" y="40" textAnchor="middle" fontSize="12" fontWeight="700" fill="#B45309">B</text>
-
-                  <line x1="144" y1="36" x2="192" y2="36" stroke="#475569" strokeWidth="1.8" />
-                  <polygon points="195,36 187,32 187,40" fill="#475569" />
-                  <text x="169" y="27" textAnchor="middle" fontSize="10" fontWeight="700" fill="#B45309">k₂={k2.toFixed(2)}</text>
-
-                  <circle cx="214" cy="36" r="14" fill="#E0E7FF" stroke="#4F46E5" strokeWidth="2" />
-                  <text x="214" y="40" textAnchor="middle" fontSize="12" fontWeight="700" fill="#4338CA">C</text>
-
-                  <text x="134" y="76" textAnchor="middle" fontSize="10.5" fill="#334155">
-                    {k2 > k1 * 3 ? "k₂ ≫ k₁ : 정류 상태 근사(SSA) 성립 구간" : "중간체 B가 뚜렷하게 축적되는 구간"}
-                  </text>
-                </g>
-              </svg>
-            </div>
+            <PhysicalSchematic
+              moduleId="2B"
+              isPlaying={isPlaying}
+              setIsPlaying={setIsPlaying}
+              tick={tick}
+              p={{ k1, k2, activeT, activeCur }}
+            />
 
             {/* 2. 슬라이더 + 농도-시간 그래프 */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -1750,64 +1630,13 @@
         return (
           <div className="space-y-6">
             {/* 1. 실험 상황 물리 도식 & 정상파 모션 */}
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-teal-700">실험 상황 물리 도식 · 무한 퍼텐셜 우물 속 정상파 진동</span>
-                  <h3 className="text-base font-bold text-slate-900 mt-0.5">
-                    양자수 n = {qn} 상태 · 내부 마디(Node) {nodes}개 · 에너지 E_{qn} = {En_eV.toFixed(2)} eV
-                  </h3>
-                </div>
-                <button onClick={() => setIsPlaying(!isPlaying)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700">
-                  <Icon name={isPlaying ? "pause" : "play"} className="w-3.5 h-3.5" />
-                  {isPlaying ? "정상파 정지" : "정상파 진동 재생"}
-                </button>
-              </div>
-
-              <svg viewBox="0 0 560 140" className="w-full h-auto bg-slate-50/70 rounded-lg border border-slate-200/80">
-                {/* 좌우 무한 퍼텐셜 벽 */}
-                <rect x="30" y="18" width="16" height="104" fill="#334155" />
-                <rect x="326" y="18" width="16" height="104" fill="#334155" />
-                <text x="38" y="134" textAnchor="middle" fontSize="9.5" fill="#475569">x=0 (V=∞)</text>
-                <text x="334" y="134" textAnchor="middle" fontSize="9.5" fill="#475569">x=L (V=∞)</text>
-
-                {/* 중심선 */}
-                <line x1="46" y1="70" x2="326" y2="70" stroke="#94A3B8" strokeDasharray="3 3" />
-
-                {/* 진동하는 파동함수 Re[Ψ(x,t)] */}
-                <polyline
-                  points={Array.from({ length: 81 }, (_, i) => {
-                    const u = i / 80;
-                    const x = 46 + u * 280;
-                    const y = 70 - Math.sin(qn * Math.PI * u) * cosPhase * 42;
-                    return `${x.toFixed(1)},${y.toFixed(1)}`;
-                  }).join(" ")}
-                  fill="none" stroke="#0F766E" strokeWidth="3"
-                />
-
-                {/* 고정 마디(Node) 점 표시 */}
-                {Array.from({ length: nodes }, (_, idx) => {
-                  const uNode = (idx + 1) / qn;
-                  const nx = 46 + uNode * 280;
-                  return (
-                    <g key={idx}>
-                      <circle cx={nx} cy="70" r="4.5" fill="#DC2626" stroke="#FFFFFF" strokeWidth="1.5" />
-                      <text x={nx} y="86" textAnchor="middle" fontSize="9" fontWeight="700" fill="#DC2626">마디</text>
-                    </g>
-                  );
-                })}
-
-                <g transform="translate(360, 18)">
-                  <rect x="0" y="0" width="180" height="104" rx="8" fill="#FFFFFF" stroke="#CBD5E1" />
-                  <text x="12" y="21" fontSize="10.5" fontWeight="700" fill="#0F172A">양자화 핵심 요약</text>
-                  <text x="12" y="42" fontSize="10.5" fill="#0F766E" className="font-mono-num">에너지 비 E_n / E₁ = {qn * qn}</text>
-                  <text x="12" y="60" fontSize="10.5" fill="#334155" className="font-mono-num">파장 λ_n = {(2 * boxL / qn).toFixed(2)} nm</text>
-                  <text x="12" y="78" fontSize="10.5" fill="#DC2626" className="font-mono-num">내부 마디 수 = {nodes} 개</text>
-                  <text x="12" y="95" fontSize="9.5" fill="#64748B">n=1 영점 에너지는 0이 아님</text>
-                </g>
-              </svg>
-            </div>
+            <PhysicalSchematic
+              moduleId="3A"
+              isPlaying={isPlaying}
+              setIsPlaying={setIsPlaying}
+              tick={tick}
+              p={{ qn, boxL, En_eV, nodes, cosPhase }}
+            />
 
             {/* 2. 슬라이더 + 파동함수·확률밀도 그래프 */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -1952,57 +1781,13 @@
         return (
           <div className="space-y-6">
             {/* 1. 실험 상황 물리 도식 & 모션 */}
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-teal-700">실험 상황 물리 도식 · 분자 신축 진동(용수철 모델)과 고전적 금지 영역</span>
-                  <h3 className="text-base font-bold text-slate-900 mt-0.5">
-                    진동 양자수 v = {qv} · 고전적 전환점 바깥 양자 터널링 확률 {(tunnelProb * 100).toFixed(1)}%
-                  </h3>
-                </div>
-                <button onClick={() => setIsPlaying(!isPlaying)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700">
-                  <Icon name={isPlaying ? "pause" : "play"} className="w-3.5 h-3.5" />
-                  {isPlaying ? "진동 정지" : "진동 재생"}
-                </button>
-              </div>
-
-              <svg viewBox="0 0 560 140" className="w-full h-auto bg-slate-50/70 rounded-lg border border-slate-200/80">
-                {/* 양자 확률 분포 배경 구름 */}
-                <rect x="30" y="22" width="312" height="96" rx="6" fill="#FFFFFF" stroke="#CBD5E1" />
-                {/* 고전적 금지 영역 음영 */}
-                <rect x="31" y="23" width={186 - (yTurn / yRange) * 120 - 31} height="94" fill="#FEF3C7" opacity="0.7" />
-                <rect x={186 + (yTurn / yRange) * 120} y="23" width={341 - (186 + (yTurn / yRange) * 120)} height="94" fill="#FEF3C7" opacity="0.7" />
-                <text x="58" y="37" fontSize="9" fontWeight="700" fill="#B45309">터널링 영역</text>
-                <text x="312" y="37" textAnchor="end" fontSize="9" fontWeight="700" fill="#B45309">터널링 영역</text>
-
-                {/* 고정벽 & 용수철 */}
-                <rect x="30" y="45" width="10" height="50" fill="#334155" />
-                <polyline
-                  points={Array.from({ length: 13 }, (_, i) => {
-                    const sx = 40 + ((massCx - 40) * i) / 12;
-                    const sy = 70 + (i === 0 || i === 12 ? 0 : (i % 2 === 0 ? -9 : 9));
-                    return `${sx.toFixed(1)},${sy.toFixed(1)}`;
-                  }).join(" ")}
-                  fill="none" stroke="#475569" strokeWidth="2"
-                />
-                {/* 진동 원자 */}
-                <circle cx={massCx} cy="70" r="12" fill="#0F766E" stroke="#FFFFFF" strokeWidth="2" />
-                <text x={massCx} y="74" textAnchor="middle" fontSize="10" fontWeight="700" fill="#FFFFFF">m</text>
-
-                {/* 전환점 표식 */}
-                <line x1={186 - (yTurn / yRange) * 120} y1="24" x2={186 - (yTurn / yRange) * 120} y2="116" stroke="#D97706" strokeDasharray="3 2" />
-                <line x1={186 + (yTurn / yRange) * 120} y1="24" x2={186 + (yTurn / yRange) * 120} y2="116" stroke="#D97706" strokeDasharray="3 2" />
-
-                <g transform="translate(358, 22)">
-                  <rect x="0" y="0" width="182" height="96" rx="8" fill="#FFFFFF" stroke="#CBD5E1" />
-                  <text x="12" y="21" fontSize="10.5" fontWeight="700" fill="#0F172A">진동 준위 특징</text>
-                  <text x="12" y="42" fontSize="10.5" fill="#0F766E" className="font-mono-num">에너지 E_{qv} = {(qv + 0.5).toFixed(1)} hν</text>
-                  <text x="12" y="60" fontSize="10.5" fill="#B45309" className="font-mono-num">터널링 확률 = {(tunnelProb * 100).toFixed(1)}%</text>
-                  <text x="12" y="78" fontSize="9.5" fill="#64748B">Δv = ±1 적외선(IR) 선택규칙</text>
-                </g>
-              </svg>
-            </div>
+            <PhysicalSchematic
+              moduleId="3B"
+              isPlaying={isPlaying}
+              setIsPlaying={setIsPlaying}
+              tick={tick}
+              p={{ qv, tunnelProb, yTurn, yRange, massCx, psiV }}
+            />
 
             {/* 2. 슬라이더 + 퍼텐셜·파동함수 그래프 */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -2144,61 +1929,13 @@
         return (
           <div className="space-y-6">
             {/* 1. 실험 상황 물리 도식 & 다니엘 전지 모션 */}
-            <div className="bg-white border border-slate-200 rounded-xl p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-teal-700">실험 상황 물리 도식 · 갈바니 전지 (Zn | Zn²⁺ || Cu²⁺ | Cu, n = 2)</span>
-                  <h3 className="text-base font-bold text-slate-900 mt-0.5">
-                    {isSpontaneous ? `자발적 정반응 진행 중 (E_cell = +${eCell.toFixed(3)} V, Δ_rG < 0)` : `비자발적 역전위 상태 (E_cell = ${eCell.toFixed(3)} V, Δ_rG ≥ 0)`}
-                  </h3>
-                </div>
-                <button onClick={() => setIsPlaying(!isPlaying)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700">
-                  <Icon name={isPlaying ? "pause" : "play"} className="w-3.5 h-3.5" />
-                  {isPlaying ? "전자 이동 정지" : "전자 이동 재생"}
-                </button>
-              </div>
-
-              <svg viewBox="0 0 560 155" className="w-full h-auto bg-slate-50/70 rounded-lg border border-slate-200/80">
-                {/* 산화 반쪽전지 (Zn) */}
-                <rect x="28" y="48" width="110" height="92" rx="6" fill="#F1F5F9" stroke="#64748B" strokeWidth="1.5" />
-                <rect x="65" y="34" width="18" height="90" fill="#64748B" />
-                <text x="74" y="135" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#334155">Zn 산화전극(-)</text>
-
-                {/* 환원 반쪽전지 (Cu) */}
-                <rect x="212" y="48" width="110" height="92" rx="6" fill="#E0F2FE" stroke="#0284C7" strokeWidth="1.5" />
-                <rect x="267" y="34" width="18" height="90" fill="#B45309" />
-                <text x="276" y="135" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#78350F">Cu 환원전극(+)</text>
-
-                {/* 염다리 */}
-                <path d="M 118 68 L 118 42 L 232 42 L 232 68" fill="none" stroke="#CBD5E1" strokeWidth="12" strokeLinecap="round" />
-                <text x="175" y="45" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#475569">염다리 (이온 이동)</text>
-
-                {/* 외부 도선 & 전압계 */}
-                <polyline points="74,34 74,14 276,14 276,34" fill="none" stroke="#334155" strokeWidth="2" />
-                <rect x="142" y="4" width="66" height="20" rx="10" fill="#FFFFFF" stroke="#0F766E" strokeWidth="1.8" />
-                <text x="175" y="18" textAnchor="middle" fontSize="10" fontWeight="700" fill="#0F766E" className="font-mono-num">
-                  {eCell.toFixed(2)} V
-                </text>
-
-                {/* 이동하는 전자 e- */}
-                {isSpontaneous && (
-                  <g>
-                    <circle cx={90 + ePos} cy="14" r="5" fill="#D97706" />
-                    <text x={90 + ePos} y="29" textAnchor="middle" fontSize="9" fontWeight="700" fill="#B45309">e⁻ →</text>
-                  </g>
-                )}
-
-                <g transform="translate(345, 22)">
-                  <rect x="0" y="0" width="195" height="114" rx="8" fill="#FFFFFF" stroke="#CBD5E1" />
-                  <text x="12" y="21" fontSize="10.5" fontWeight="700" fill="#0F172A">열역학 구동력 지표</text>
-                  <text x="12" y="41" fontSize="10.5" fill="#0F766E" className="font-mono-num">전지전위 E = {eCell.toFixed(3)} V</text>
-                  <text x="12" y="59" fontSize="10.5" fill="#334155" className="font-mono-num">Δ_rG = {dG_kJ.toFixed(1)} kJ/mol</text>
-                  <text x="12" y="77" fontSize="10.5" fill="#4F46E5" className="font-mono-num">평형상수 log K = {logKeq.toFixed(1)}</text>
-                  <text x="12" y="96" fontSize="9.5" fill="#64748B">Q = K 도달 시 E_cell = 0 V</text>
-                </g>
-              </svg>
-            </div>
+            <PhysicalSchematic
+              moduleId="4A"
+              isPlaying={isPlaying}
+              setIsPlaying={setIsPlaying}
+              tick={tick}
+              p={{ eCell, dG_kJ, logKeq, isSpontaneous }}
+            />
 
             {/* 2. 슬라이더 + E_cell / Δ_rG 전환 그래프 */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -2375,52 +2112,13 @@
       return (
         <div className="space-y-6">
           {/* 1. 실험 상황 물리 도식 & 계면 전하 이동 모션 */}
-          <div className="bg-white border border-slate-200 rounded-xl p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-teal-700">실험 상황 물리 도식 · 전극–전해질 계면 활성화 장벽과 전류 밀도</span>
-                <h3 className="text-base font-bold text-slate-900 mt-0.5">
-                  과전압 η = {eta >= 0 ? `+${(eta * 1000).toFixed(0)}` : (eta * 1000).toFixed(0)} mV → 순전류 밀도 j = {jNet.toFixed(2)} mA/cm² ({eta > 0.01 ? "양극 산화 지배" : eta < -0.01 ? "음극 환원 지배" : "동적 평형 j₀"})
-                </h3>
-              </div>
-              <button onClick={() => setIsPlaying(!isPlaying)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700">
-                <Icon name={isPlaying ? "pause" : "play"} className="w-3.5 h-3.5" />
-                {isPlaying ? "계면 모션 정지" : "계면 모션 재생"}
-              </button>
-            </div>
-
-            <svg viewBox="0 0 560 145" className="w-full h-auto bg-slate-50/70 rounded-lg border border-slate-200/80">
-              {/* 금속 전극 & 전해질 */}
-              <rect x="25" y="18" width="95" height="108" rx="4" fill="#475569" />
-              <text x="72" y="75" textAnchor="middle" fontSize="11" fontWeight="700" fill="#FFFFFF">금속 전극</text>
-              <rect x="120" y="18" width="215" height="108" rx="4" fill="#E0F2FE" opacity="0.65" />
-              <text x="275" y="34" textAnchor="middle" fontSize="10" fontWeight="600" fill="#0369A1">전해질 용액</text>
-
-              {/* 산화 화살표 (Red -> Ox + e-) */}
-              <g opacity={Math.min(1, 0.25 + ja / 8)}>
-                <line x1={180 - arrowShift * 0.5} y1="54" x2={132 - arrowShift * 0.5} y2="54" stroke="#DC2626" strokeWidth="2.8" />
-                <polygon points={`${126 - arrowShift * 0.5},54 ${135 - arrowShift * 0.5},49 ${135 - arrowShift * 0.5},59`} fill="#DC2626" />
-                <text x="195" y="58" fontSize="10" fontWeight="700" fill="#DC2626">산화 j_a = +{ja.toFixed(2)}</text>
-              </g>
-
-              {/* 환원 화살표 (Ox + e- -> Red) */}
-              <g opacity={Math.min(1, 0.25 + Math.abs(jc) / 8)}>
-                <line x1={128 + arrowShift * 0.5} y1="92" x2={176 + arrowShift * 0.5} y2="92" stroke="#0284C7" strokeWidth="2.8" />
-                <polygon points={`${182 + arrowShift * 0.5},92 ${173 + arrowShift * 0.5},87 ${173 + arrowShift * 0.5},97`} fill="#0284C7" />
-                <text x="195" y="96" fontSize="10" fontWeight="700" fill="#0284C7">환원 j_c = {jc.toFixed(2)}</text>
-              </g>
-
-              <g transform="translate(350, 18)">
-                <rect x="0" y="0" width="190" height="108" rx="8" fill="#FFFFFF" stroke="#CBD5E1" />
-                <text x="12" y="21" fontSize="10.5" fontWeight="700" fill="#0F172A">타펠 동역학 파라미터</text>
-                <text x="12" y="42" fontSize="10.5" fill="#0F766E" className="font-mono-num">순전류 j = {jNet.toFixed(2)} mA/cm²</text>
-                <text x="12" y="60" fontSize="10.5" fill="#DC2626" className="font-mono-num">양극 타펠 기울기 {tafelSlopeA.toFixed(0)} mV/dec</text>
-                <text x="12" y="78" fontSize="10.5" fill="#0284C7" className="font-mono-num">음극 타펠 기울기 {tafelSlopeC.toFixed(0)} mV/dec</text>
-                <text x="12" y="96" fontSize="9.5" fill="#64748B">α = {alpha.toFixed(2)} (전이장벽 대칭성)</text>
-              </g>
-            </svg>
-          </div>
+          <PhysicalSchematic
+          moduleId="4B"
+          isPlaying={isPlaying}
+          setIsPlaying={setIsPlaying}
+          tick={tick}
+          p={{ eta, alpha, ja, jc, jNet, tafelSlopeA, tafelSlopeC }}
+        />
 
           {/* 2. 슬라이더 + BV / Tafel 전환 그래프 */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -2786,6 +2484,21 @@
 
             {/* 시뮬레이션 본체 */}
             <ModuleLab moduleId={currentModule.id} hideResults={hideResults} />
+
+            {/* 핵심 원리 3줄 요약 */}
+            {CORE_PRINCIPLES[currentModule.id] && (
+              <section className="bg-white border border-slate-200 rounded-xl p-5 space-y-2.5">
+                <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                  <span className="w-2 h-2 rounded-full bg-teal-700 inline-block"></span>
+                  핵심 원리 3줄 요약
+                </div>
+                <ol className="list-decimal list-inside space-y-1.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  {CORE_PRINCIPLES[currentModule.id].map((line, i) => (
+                    <li key={i}>{line}</li>
+                  ))}
+                </ol>
+              </section>
+            )}
 
             {/* 스스로 확인하기 (개념 확인 문항) */}
             {quiz && (
