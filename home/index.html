@@ -11,14 +11,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>
-    // 각 실험실 ID별 기본 연결 경로 (상대 경로 사용 시 로컬/배포 모두 호환)
-const DEFAULT_LAB_ROUTES = {
-  'k-science': '../K-Science/',
-  'physical': '../Physics-chemical/',
-  'analytical': '../Analysis-chemical/',
-  'organic': '../Organic-chemical/',
-  'inorganic': '../Inorganic-chemical/'
-};
+    // 각 실험실 ID별 기본 연결 경로
+    const DEFAULT_LAB_ROUTES = {
+      'kscience': '../K-Science/',
+      'pchem': 'https://posot-it.github.io/Peak-of-Mountain/Physics-chemical/',
+      'analytical': '../Analysis-chemical/',
+      'organic': '../Organic-chemical/',
+      'inorganic': '../Inorganic-chemical/'
+    };
+
     tailwind.config = {
       darkMode: 'class',
       theme: {
@@ -82,9 +83,6 @@ const DEFAULT_LAB_ROUTES = {
               <span class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
                 K-Science &amp; Chem Lab Hub
               </span>
-              <span class="hidden sm:inline-block text-[10px] font-mono font-semibold px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30">
-                5-STAGE PORTAL
-              </span>
             </div>
             <p class="text-xs text-slate-500 dark:text-slate-400">
               중·고등 물화생지 · 대학 전공화학(물리·분석·유기·무기) 5대 가상 실험실 통합 포털
@@ -92,18 +90,15 @@ const DEFAULT_LAB_ROUTES = {
           </div>
         </button>
 
-        <!-- 모바일 우측 테마/URL 빠른 버튼 -->
+        <!-- 모바일 우측 테마 빠른 버튼 -->
         <div class="flex lg:hidden items-center gap-2">
           <button id="themeToggleBtnMobile" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200" title="테마 전환">
             <span class="theme-icon">☀️</span>
           </button>
-          <button id="urlModalOpenBtnMobile" class="px-3 py-2 rounded-xl bg-slate-900 dark:bg-sky-500 text-white dark:text-slate-950 text-xs font-semibold">
-            URL 관리
-          </button>
         </div>
       </div>
 
-      <!-- 우측 검색창, 카테고리 필터, 전체 진도, 테마 & URL 관리 -->
+      <!-- 우측 검색창, 카테고리 필터, 전체 진도, 테마 전환 -->
       <div class="flex flex-wrap items-center gap-2.5">
         <!-- 글로벌 키워드 검색 -->
         <div class="relative flex-1 sm:flex-initial">
@@ -132,14 +127,6 @@ const DEFAULT_LAB_ROUTES = {
           <span class="theme-icon">☀️</span>
           <span id="themeLabelText">라이트 모드</span>
         </button>
-
-        <!-- 외부 URL · 배포 관리 모달 트리거 -->
-        <button id="urlModalOpenBtn" class="hidden lg:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 text-xs font-bold shadow-sm transition">
-          <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-          </svg>
-          외부 URL · 배포 관리
-        </button>
       </div>
     </div>
   </header>
@@ -160,10 +147,10 @@ const DEFAULT_LAB_ROUTES = {
             ON-DEMAND VIRTUAL LABORATORY ARCHITECTURE
           </div>
           <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            5단계 과학·화학 가상 실험실 통합 런처
+            과학·화학 가상 실험실 통합 런처
           </h1>
           <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-3xl leading-relaxed">
-            각 단계별 실험실 카드를 클릭해 <strong>통합 워크스페이스</strong>에서 즉시 인터랙티브 시뮬레이션을 실행하거나, 상단 <strong>「외부 URL · 배포 관리」</strong>에서 GitHub/Vercel 개별 배포 주소를 연동할 수 있습니다.
+            각 과목별 실험실 카드를 클릭해 <strong>통합 워크스페이스</strong>로 입장하면 해당 분야의 인터랙티브 시뮬레이션을 즉시 실행할 수 있습니다.
           </p>
         </div>
 
@@ -205,7 +192,6 @@ const DEFAULT_LAB_ROUTES = {
           ← 통합 허브
         </button>
         <span class="text-slate-400">&gt;</span>
-        <span id="workspaceBreadcrumbStage" class="font-mono text-xs px-2 py-0.5 rounded bg-sky-500/15 text-sky-600 dark:text-sky-300 font-semibold">1단계</span>
         <span id="workspaceBreadcrumbTitle" class="font-bold text-slate-900 dark:text-white">중·고등과학 가상 실험실</span>
       </div>
 
@@ -248,60 +234,12 @@ const DEFAULT_LAB_ROUTES = {
             <div id="sidebarModulesList" class="space-y-2"></div>
           </div>
         </div>
-
-        <!-- 하단 외부 배포 URL 연결 배너 -->
-        <div id="sidebarExternalBox" class="rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5 space-y-2"></div>
       </aside>
 
       <!-- 우측 인터랙티브 시뮬레이터 패널 (8 컬럼) -->
       <div id="simulatorContainer" class="lg:col-span-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 p-5 sm:p-6"></div>
     </div>
   </section>
-
-  <!-- ===================================================================== -->
-  <!-- MODAL: 외부 URL · 배포 관리 (localStorage + JSON Export/Import)       -->
-  <!-- ===================================================================== -->
-  <div id="urlManagerModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="max-w-2xl w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
-        <div>
-          <span class="text-[11px] font-mono text-sky-600 dark:text-sky-400">DEPLOYMENT &amp; LAUNCHER CONFIG</span>
-          <h3 class="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">
-            5대 가상 실험실 외부 URL · 배포 상태 관리
-          </h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            GitHub Pages, Vercel, StackBlitz 등에 개별 배포한 사이트 주소를 연결하면 카드에서 바로 새 탭으로 열 수 있습니다. (브라우저 자동 저장)
-          </p>
-        </div>
-        <button id="urlModalCloseBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white text-lg">✕</button>
-      </div>
-
-      <!-- 5개 사이트 URL 입력 폼 리스트 -->
-      <div id="urlFormList" class="space-y-3"></div>
-
-      <!-- JSON 내보내기 / 가져오기 & 저장 버튼 -->
-      <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2">
-          <button id="exportJsonBtn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
-            📤 JSON 설정 내보내기
-          </button>
-          <label class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer transition">
-            📥 JSON 설정 가져오기
-            <input id="importJsonInput" type="file" accept=".json" class="hidden" />
-          </label>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <button id="urlModalCancelBtn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-            취소
-          </button>
-          <button id="saveUrlConfigBtn" class="px-5 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white dark:bg-sky-500 dark:hover:bg-sky-400 dark:text-slate-950 shadow transition">
-            설정 저장하기
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
 
   <!-- ===================================================================== -->
   <!-- APPLICATION SCRIPT                                                    -->
@@ -313,7 +251,6 @@ const DEFAULT_LAB_ROUTES = {
     const LABS_DATA = [
       {
         id: 'kscience',
-        stage: '1단계',
         category: 'K12',
         categoryLabel: '중·고등과학 (물·화·생·지)',
         title: '중·고등과학 가상 실험실',
@@ -342,7 +279,6 @@ const DEFAULT_LAB_ROUTES = {
       },
       {
         id: 'pchem',
-        stage: '2단계',
         category: 'UNIV',
         categoryLabel: '대학 전공화학 · 물리화학',
         title: '물리화학 가상 실험실',
@@ -370,7 +306,6 @@ const DEFAULT_LAB_ROUTES = {
       },
       {
         id: 'analytical',
-        stage: '3단계',
         category: 'UNIV',
         categoryLabel: '대학 전공화학 · 분석화학',
         title: '분석화학 전공 실험실',
@@ -396,7 +331,6 @@ const DEFAULT_LAB_ROUTES = {
       },
       {
         id: 'organic',
-        stage: '4단계',
         category: 'UNIV',
         categoryLabel: '대학 전공화학 · 유기화학',
         title: '유기화학 반응 아틀라스',
@@ -424,7 +358,6 @@ const DEFAULT_LAB_ROUTES = {
       },
       {
         id: 'inorganic',
-        stage: '5단계',
         category: 'UNIV',
         categoryLabel: '대학 전공화학 · 무기화학',
         title: '무기화학 3D & 오비탈 랩',
@@ -457,7 +390,6 @@ const DEFAULT_LAB_ROUTES = {
     const STORAGE_KEYS = {
       THEME: 'kscience_hub_theme_v1',
       COMPLETED: 'kscience_hub_completed_modules_v1',
-      URLS: 'kscience_hub_external_urls_v1',
     };
 
     const state = {
@@ -467,7 +399,6 @@ const DEFAULT_LAB_ROUTES = {
       searchQuery: '',
       theme: localStorage.getItem(STORAGE_KEYS.THEME) || 'dark',
       completedModules: JSON.parse(localStorage.getItem(STORAGE_KEYS.COMPLETED) || '["k3","p2","a1","o3","i1"]'),
-      externalUrls: JSON.parse(localStorage.getItem(STORAGE_KEYS.URLS) || '{}'),
       // 각 실험실 시뮬레이터 전용 상태
       sim: {
         // Lab 1: 산화·환원
@@ -485,17 +416,13 @@ const DEFAULT_LAB_ROUTES = {
         oConditionIdx: 0,
         // Lab 5: CFT & 얀-텔러
         iDCount: 9,
-        iFieldStrength: 'weak', // 'weak' | 'strong'
-        iJtMode: 'elongation', // 'ideal' | 'elongation' | 'compression'
+        iFieldStrength: 'weak',
+        iJtMode: 'elongation',
       },
     };
 
     function saveCompleted() {
       localStorage.setItem(STORAGE_KEYS.COMPLETED, JSON.stringify(state.completedModules));
-    }
-
-    function saveExternalUrls() {
-      localStorage.setItem(STORAGE_KEYS.URLS, JSON.stringify(state.externalUrls));
     }
 
     function showToast(message, type = 'info') {
@@ -534,7 +461,6 @@ const DEFAULT_LAB_ROUTES = {
         const label = document.getElementById('themeLabelText');
         if (label) label.textContent = '다크 모드';
       }
-      // 캔버스 재렌더링 (다크/라이트 배경색 동기화)
       if (state.view === 'workspace') {
         if (state.activeLabId === 'pchem') drawQuantumCanvas();
         if (state.activeLabId === 'analytical') drawHplcCanvas();
@@ -592,22 +518,15 @@ const DEFAULT_LAB_ROUTES = {
           const doneCount = lab.modules.filter((m) => state.completedModules.includes(m.id)).length;
           const totalCount = lab.modules.length;
           const pct = Math.round((doneCount / totalCount) * 100);
-          const urlInfo = state.externalUrls[lab.id];
-          const hasUrl = urlInfo && urlInfo.url && urlInfo.url.trim().length > 0;
 
           return `
             <article class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/75 p-6 flex flex-col justify-between shadow-sm hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all">
               <div class="space-y-4">
-                <!-- 상단 단계 배지 & 상태 배지 -->
+                <!-- 상단 분류 라벨 & 상태 배지 -->
                 <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <span class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-md border ${lab.badgeClass}">
-                      ${lab.stage}
-                    </span>
-                    <span class="text-xs font-medium text-slate-500 dark:text-slate-400">
-                      ${lab.categoryLabel}
-                    </span>
-                  </div>
+                  <span class="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    ${lab.categoryLabel}
+                  </span>
                   <span class="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border border-emerald-500/25">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                     시뮬레이터 가동중
@@ -669,32 +588,14 @@ const DEFAULT_LAB_ROUTES = {
               </div>
 
               <!-- 하단 액션 버튼 영역 -->
-              <div class="pt-5 mt-5 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <div class="pt-5 mt-5 border-t border-slate-100 dark:border-slate-800 flex items-center">
                 <button
                   onclick="enterWorkspace('${lab.id}')"
-                  class="flex-1 px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5 ${lab.btnClass}"
+                  class="w-full px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5 ${lab.btnClass}"
                 >
                   <span>통합 워크스페이스 입장</span>
                   <span>→</span>
                 </button>
-                ${
-                  hasUrl
-                    ? `<a
-                        href="${urlInfo.url}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-center transition"
-                      >
-                        외부 사이트 열기 ↗
-                      </a>`
-                    : `<button
-                        onclick="openUrlModal('${lab.id}')"
-                        class="px-3 py-2.5 rounded-xl text-xs font-medium border border-dashed border-slate-300 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 transition"
-                        title="외부 배포 URL 연결하기"
-                      >
-                        + 외부 URL 연결
-                      </button>`
-                }
               </div>
             </article>
           `;
@@ -715,19 +616,15 @@ const DEFAULT_LAB_ROUTES = {
     }
 
     function enterWorkspace(labId) {
-  // 1. 기존 URL 관리 모달에 저장된 사용자 지정 URL이 있으면 우선 사용
-  const savedUrls = JSON.parse(localStorage.getItem('chem_lab_urls') || '{}');
-  const targetUrl = savedUrls[labId] || DEFAULT_LAB_ROUTES[labId];
+      const targetUrl = DEFAULT_LAB_ROUTES[labId];
 
-  // 2. 아직 폴더가 없는 항목(예: 중·고등과학) 예외 처리
-  if (!targetUrl) {
-    alert('해당 실험실 페이지가 아직 준비 중입니다. 상단 [외부 URL · 배포 관리]에서 링크를 직접 연결할 수 있습니다.');
-    return;
-  }
+      if (!targetUrl) {
+        showToast('해당 실험실 페이지가 아직 준비 중입니다.', 'warn');
+        return;
+      }
 
-  // 3. 해당 사이트로 이동 (새 탭으로 열려면 window.open(targetUrl, '_blank') 사용)
-  window.location.href = targetUrl;
-}
+      window.location.href = targetUrl;
+    }
 
     function toggleModuleDone(moduleId) {
       if (state.completedModules.includes(moduleId)) {
@@ -742,7 +639,6 @@ const DEFAULT_LAB_ROUTES = {
 
     function renderWorkspaceSidebar() {
       const lab = LABS_DATA.find((l) => l.id === state.activeLabId) || LABS_DATA[0];
-      document.getElementById('workspaceBreadcrumbStage').textContent = lab.stage;
       document.getElementById('workspaceBreadcrumbTitle').textContent = lab.title;
 
       // 퀵 스위처 필 바 렌더링
@@ -758,13 +654,13 @@ const DEFAULT_LAB_ROUTES = {
                 : 'bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-slate-400'
             }"
           >
-            ${item.stage} · ${item.title.replace(' 가상 실험실', '').replace(' 전공 실험실', '').replace(' 아틀라스', '').replace(' & 오비탈 랩', '')}
+            ${item.title.replace(' 가상 실험실', '').replace(' 전공 실험실', '').replace(' 아틀라스', '').replace(' & 오비탈 랩', '')}
           </button>
         `;
       }).join('');
 
       // 좌측 사이드바 정보
-      document.getElementById('sidebarLabEng').textContent = `${lab.stage} · ${lab.engTitle}`;
+      document.getElementById('sidebarLabEng').textContent = lab.engTitle;
       document.getElementById('sidebarLabTitle').textContent = lab.title;
       document.getElementById('sidebarLabDesc').textContent = lab.description;
       document.getElementById('sidebarEmblemSlot').innerHTML = lab.svgEmblem;
@@ -804,29 +700,6 @@ const DEFAULT_LAB_ROUTES = {
           `;
         })
         .join('');
-
-      // 외부 URL 박스
-      const urlInfo = state.externalUrls[lab.id];
-      const hasUrl = urlInfo && urlInfo.url && urlInfo.url.trim().length > 0;
-      const extBox = document.getElementById('sidebarExternalBox');
-      extBox.innerHTML = hasUrl
-        ? `
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-mono text-emerald-600 dark:text-emerald-400">● 외부 배포 사이트 연결됨</span>
-            <button onclick="openUrlModal('${lab.id}')" class="text-[11px] underline text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">편집</button>
-          </div>
-          <a href="${urlInfo.url}" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-2 rounded-lg bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white text-xs font-semibold transition">
-            단독 배포 사이트 새 창 열기 ↗
-          </a>
-        `
-        : `
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] text-slate-500 dark:text-slate-400">개별 GitHub/Vercel URL 미연결</span>
-            <button onclick="openUrlModal('${lab.id}')" class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-300 text-[11px] font-semibold">
-              URL 등록
-            </button>
-          </div>
-        `;
     }
 
     function renderWorkspace() {
@@ -834,7 +707,6 @@ const DEFAULT_LAB_ROUTES = {
       const lab = LABS_DATA.find((l) => l.id === state.activeLabId) || LABS_DATA[0];
       const container = document.getElementById('simulatorContainer');
 
-      // 시뮬레이터 공통 헤더 + 각 실험실별 엔진 마운트
       const headerHtml = `
         <div class="border-b border-slate-200 dark:border-slate-800 pb-4 mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
@@ -876,7 +748,7 @@ const DEFAULT_LAB_ROUTES = {
     const SOLUTIONS_DB = {
       HCl: {
         name: '묽은 염산 (HCl)',
-        rank: 1.5, // Cu보다 크고 Fe보다 작음 (Mg, Zn, Fe는 반응, Cu는 무반응)
+        rank: 1.5,
         cationCharge: 1,
         cationFormula: 'H⁺',
         anionFormula: 'Cl⁻',
@@ -887,7 +759,7 @@ const DEFAULT_LAB_ROUTES = {
       },
       CuSO4: {
         name: '황산 구리(Ⅱ) 수용액 (CuSO₄)',
-        rank: 1.0, // Cu와 같음 (Mg, Zn, Fe는 반응, Cu는 무반응)
+        rank: 1.0,
         cationCharge: 2,
         cationFormula: 'Cu²⁺',
         anionFormula: 'SO₄²⁻',
@@ -898,7 +770,7 @@ const DEFAULT_LAB_ROUTES = {
       },
       AgNO3: {
         name: '질산 은 수용액 (AgNO₃)',
-        rank: 0.2, // 모든 선택 금속(Mg, Zn, Fe, Cu)보다 반응성 작음 → 전부 반응!
+        rank: 0.2,
         cationCharge: 1,
         cationFormula: 'Ag⁺',
         anionFormula: 'NO₃⁻',
@@ -913,16 +785,11 @@ const DEFAULT_LAB_ROUTES = {
       const body = document.getElementById('simBody');
       const metal = METALS_DB[state.sim.kMetal];
       const sol = SOLUTIONS_DB[state.sim.kSolution];
-      const prog = state.sim.kProgress; // 0 ~ 100
+      const prog = state.sim.kProgress;
 
-      // 반응 여부 판정: 금속의 반응성(rank) > 수용액 속 양이온의 반응성(rank)
       const reacts = metal.rank > sol.rank;
       const effectiveProg = reacts ? prog : 0;
 
-      // 초기 양이온 6개 기준 입자 수 변화 계산 (전하 균형 반영)
-      // M -> M^2+ + 2e-
-      // H+ / Ag+ (1가): 금속 1개 녹을 때 양이온 2개 환원 (초기 6개 -> 최대 3개 금속 산화)
-      // Cu2+ (2가): 금속 1개 녹을 때 양이온 1개 환원 (초기 6개 -> 최대 6개 금속 산화)
       const initCations = 6;
       const maxOxidizedMetal = sol.cationCharge === 1 ? 3 : 6;
       const oxidizedCount = Math.round((effectiveProg / 100) * maxOxidizedMetal);
@@ -930,7 +797,6 @@ const DEFAULT_LAB_ROUTES = {
       const remainCations = initCations - reducedCationCount;
       const totalCations = remainCations + oxidizedCount;
 
-      // 알짜 이온 반응식 생성
       let netEquation = '반응이 일어나지 않음 (금속의 반응성 ≤ 수용액 양이온)';
       if (reacts) {
         if (sol.cationCharge === 1) {
@@ -941,7 +807,6 @@ const DEFAULT_LAB_ROUTES = {
         }
       }
 
-      // 용액 색상 보간 (CuSO4일 때 푸른색 -> 무색/연녹색)
       let liquidFill = sol.initColor;
       if (reacts && state.sim.kSolution === 'CuSO4') {
         const alpha = Math.max(0.08, 0.42 * (1 - effectiveProg / 100));
@@ -952,13 +817,11 @@ const DEFAULT_LAB_ROUTES = {
         liquidFill = `rgba(132, 204, 22, ${(0.22 * (effectiveProg / 100)).toFixed(2)})`;
       }
 
-      // 비커 내 입자 SVG 좌표 생성
       const cationCoords = [
         { x: 75, y: 120 }, { x: 215, y: 115 }, { x: 85, y: 165 },
         { x: 210, y: 170 }, { x: 95, y: 210 }, { x: 200, y: 215 },
       ];
       let particlesSvg = '';
-      // 남아있는 기존 양이온
       for (let i = 0; i < remainCations; i++) {
         const c = cationCoords[i];
         particlesSvg += `
@@ -968,7 +831,6 @@ const DEFAULT_LAB_ROUTES = {
           </g>
         `;
       }
-      // 새로 녹아 나온 금속 양이온 (M2+)
       for (let i = 0; i < oxidizedCount; i++) {
         const c = cationCoords[initCations - 1 - i];
         particlesSvg += `
@@ -979,7 +841,6 @@ const DEFAULT_LAB_ROUTES = {
         `;
       }
 
-      // 석출 금속 입자 또는 기포
       let depositSvg = '';
       if (reacts && oxidizedCount > 0) {
         if (sol.isGas) {
@@ -1002,7 +863,6 @@ const DEFAULT_LAB_ROUTES = {
 
       body.innerHTML = `
         <div class="space-y-5">
-          <!-- 조작 컨트롤 바 -->
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 dark:bg-slate-950/80 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
             <div>
               <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">1. 금속판 선택 (반응성 순)</label>
@@ -1060,24 +920,17 @@ const DEFAULT_LAB_ROUTES = {
             </div>
           </div>
 
-          <!-- 시각화 그리드: 좌측 비커 SVG / 우측 화학식 & 데이터 분석 -->
           <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
             <div class="md:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4 flex flex-col items-center">
               <svg viewBox="0 0 300 265" class="w-full max-w-[270px]">
-                <!-- 비커 액체 -->
                 <rect x="48" y="92" width="204" height="148" rx="8" fill="${liquidFill}" />
-                <!-- 구경꾼 이온 2개 표시 -->
                 <g transform="translate(72, 230)">
                   <text font-size="9" fill="#94a3b8" font-family="monospace">구경꾼: ${sol.anionFormula} × 6</text>
                 </g>
-                <!-- 금속판 -->
                 <rect x="${plateX}" y="30" width="${plateWidth}" height="195" rx="4" fill="${metal.color}" stroke="#475569" stroke-width="1.5" />
                 <text x="150" y="52" text-anchor="middle" font-size="11" font-weight="bold" fill="#0f172a">${state.sim.kMetal}</text>
-                <!-- 석출 입자 / 기포 -->
                 ${depositSvg}
-                <!-- 수용액 내 양이온 입자 -->
                 ${particlesSvg}
-                <!-- 비커 유리 외곽선 -->
                 <path d="M45 65 L45 232 A12 12 0 0 0 57 244 L243 244 A12 12 0 0 0 255 232 L255 65" fill="none" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
               </svg>
               <span class="text-[11px] font-mono text-slate-500 mt-1">
@@ -1086,7 +939,6 @@ const DEFAULT_LAB_ROUTES = {
             </div>
 
             <div class="md:col-span-7 space-y-3.5">
-              <!-- 판정 배지 & 알짜 이온 반응식 -->
               <div class="rounded-xl p-4 border ${
                 reacts
                   ? 'bg-emerald-500/10 border-emerald-500/35'
@@ -1103,7 +955,6 @@ const DEFAULT_LAB_ROUTES = {
                 </div>
               </div>
 
-              <!-- 입자 수 변화 요약 카드 -->
               <div class="grid grid-cols-3 gap-2.5 text-center">
                 <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3">
                   <div class="text-[11px] text-slate-500">잔존 ${sol.cationFormula} 수</div>
@@ -1122,7 +973,6 @@ const DEFAULT_LAB_ROUTES = {
                 </div>
               </div>
 
-              <!-- 핵심 학습 포인트 -->
               <div class="rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 p-3.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                 <strong>핵심 원리:</strong> 금속(${state.sim.kMetal})은 전자를 잃고 <strong>산화</strong>되며, 수용액 속 양이온(${sol.cationFormula})은 전자를 얻어 <strong>환원</strong>됩니다. 전하량 보존 법칙에 따라 1가 양이온(H⁺, Ag⁺)이 2가 양이온(${metal.ionFormula})으로 치환될 때는 수용액 속 전체 양이온 수가 감소합니다.
               </div>
@@ -1143,21 +993,17 @@ const DEFAULT_LAB_ROUTES = {
     function renderLab2QuantumSim() {
       const body = document.getElementById('simBody');
       const n = state.sim.pQuantumN;
-      const L = state.sim.pLengthNm; // nm
+      const L = state.sim.pLengthNm;
 
-      // 물리 상수: 전자 질량 m_e = 9.10938e-31 kg, h = 6.62607e-34 J*s, 1 eV = 1.60218e-19 J
-      // E_n (eV) = (n^2 * h^2) / (8 * m_e * L^2 * e) = 0.37603 * n^2 / L(nm)^2
       const E1 = 0.37603 / (L * L);
       const En = E1 * n * n;
       const nodes = n - 1;
 
-      // HOMO -> LUMO 전이 파장 (현재 상태 n -> n+1 전이 기준)
       const deltaE_eV = E1 * ((n + 1) * (n + 1) - n * n);
       const lambda_nm = 1239.84 / deltaE_eV;
 
       body.innerHTML = `
         <div class="space-y-5">
-          <!-- 양자수 & 상자 길이 조절 -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-950/80 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
             <div>
               <div class="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
@@ -1205,7 +1051,6 @@ const DEFAULT_LAB_ROUTES = {
             </div>
           </div>
 
-          <!-- 파동함수 & 확률밀도 HTML5 Canvas -->
           <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs">
               <div class="flex items-center gap-4">
@@ -1225,7 +1070,6 @@ const DEFAULT_LAB_ROUTES = {
             </div>
           </div>
 
-          <!-- 물리량 계산 카드 4종 -->
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
             <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3">
               <div class="text-[11px] text-slate-500">고유 에너지 (Eₙ)</div>
@@ -1268,7 +1112,6 @@ const DEFAULT_LAB_ROUTES = {
       const H = rect.height;
       const isDark = state.theme === 'dark';
 
-      // 배경 클리어
       ctx.fillStyle = isDark ? '#020617' : '#f8fafc';
       ctx.fillRect(0, 0, W, H);
 
@@ -1280,7 +1123,6 @@ const DEFAULT_LAB_ROUTES = {
       const plotH = H - padT - padB;
       const midY = padT + plotH * 0.52;
 
-      // 무한 퍼텐셜 장벽 (x=0, x=L)
       ctx.strokeStyle = isDark ? '#475569' : '#94a3b8';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -1290,7 +1132,6 @@ const DEFAULT_LAB_ROUTES = {
       ctx.lineTo(padL + plotW, padT + plotH);
       ctx.stroke();
 
-      // 기준선 (ψ = 0)
       ctx.strokeStyle = isDark ? '#1e293b' : '#cbd5e1';
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 4]);
@@ -1303,13 +1144,12 @@ const DEFAULT_LAB_ROUTES = {
       const n = state.sim.pQuantumN;
       const amp = plotH * 0.38;
 
-      // 1) 확률밀도 |ψ_n(x)|^2 영역 채우기 (기준선 위로 표시)
       ctx.beginPath();
       ctx.moveTo(padL, midY);
       for (let i = 0; i <= 300; i++) {
-        const u = i / 300; // x / L
+        const u = i / 300;
         const s = Math.sin(n * Math.PI * u);
-        const prob = s * s; // 0 ~ 1
+        const prob = s * s;
         const px = padL + u * plotW;
         const py = midY - prob * amp;
         ctx.lineTo(px, py);
@@ -1319,7 +1159,6 @@ const DEFAULT_LAB_ROUTES = {
       ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
       ctx.fill();
 
-      // 2) 파동함수 ψ_n(x) 곡선 그리기
       ctx.beginPath();
       for (let i = 0; i <= 300; i++) {
         const u = i / 300;
@@ -1333,7 +1172,6 @@ const DEFAULT_LAB_ROUTES = {
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
-      // 마디(Node) 점 표시
       for (let k = 1; k < n; k++) {
         const nx = padL + (k / n) * plotW;
         ctx.beginPath();
@@ -1342,7 +1180,6 @@ const DEFAULT_LAB_ROUTES = {
         ctx.fill();
       }
 
-      // 축 라벨
       ctx.fillStyle = isDark ? '#94a3b8' : '#475569';
       ctx.font = '11px JetBrains Mono, monospace';
       ctx.fillText('x = 0', padL - 14, padT + plotH + 16);
@@ -1360,32 +1197,24 @@ const DEFAULT_LAB_ROUTES = {
     // =========================================================================
     function renderLab3HplcSim() {
       const body = document.getElementById('simBody');
-      const phi = state.sim.aAcetonitrile / 100; // 아세토나이트릴 부피 분율 (0.20 ~ 0.80)
-      const flow = state.sim.aFlowRate; // mL/min (0.5 ~ 2.0)
+      const phi = state.sim.aAcetonitrile / 100;
+      const flow = state.sim.aFlowRate;
 
-      // 컬럼 불감부피 V_m = 1.5 mL -> t0 = V_m / F
       const t0 = 1.5 / flow;
-      // 역상 HPLC LSS 모델: log k = log kw - S * phi
-      // Caffeine (극성 높음): log kw = 1.45, S = 2.6
-      // Naphthalene (비극성 높음): log kw = 2.85, S = 3.9
       const kCaf = Math.pow(10, 1.45 - 2.6 * phi);
       const kNap = Math.pow(10, 2.85 - 3.9 * phi);
 
       const tR_caf = t0 * (1 + kCaf);
       const tR_nap = t0 * (1 + kNap);
 
-      // 이론단수 N은 유속이 너무 빠르면(Van Deemter C항) 약간 감소
       const N_plates = Math.round(6500 / (1 + 0.25 * Math.pow(flow - 0.9, 2)));
-      // 피크 바닥 너비 w = 4 * tR / sqrt(N)
       const w_caf = (4 * tR_caf) / Math.sqrt(N_plates);
       const w_nap = (4 * tR_nap) / Math.sqrt(N_plates);
 
-      // 분리능 Rs = 2 * (tR2 - tR1) / (w1 + w2)
       const resolution = (2 * (tR_nap - tR_caf)) / (w_caf + w_nap);
 
       body.innerHTML = `
         <div class="space-y-5">
-          <!-- 이동상 조성 & 유속 슬라이더 -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 dark:bg-slate-950/80 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
             <div>
               <div class="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -1428,7 +1257,6 @@ const DEFAULT_LAB_ROUTES = {
             </div>
           </div>
 
-          <!-- 크로마토그램 Canvas -->
           <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2 text-xs">
               <div class="flex flex-wrap items-center gap-3">
@@ -1443,7 +1271,6 @@ const DEFAULT_LAB_ROUTES = {
             </div>
           </div>
 
-          <!-- 크로마토그래피 핵심 파라미터 카드 -->
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
             <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3">
               <div class="text-[11px] text-slate-500">불감 시간 (t₀)</div>
@@ -1507,10 +1334,8 @@ const DEFAULT_LAB_ROUTES = {
       const plotH = H - padT - padB;
       const baseY = padT + plotH;
 
-      // X축 시간 범위 동적 결정 (최소 10분, 최대 25분)
       const maxTime = Math.min(28, Math.max(10, Math.ceil(tR_nap + 2.5)));
 
-      // X축 / Y축 보조선
       ctx.strokeStyle = isDark ? '#334155' : '#cbd5e1';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -1519,7 +1344,6 @@ const DEFAULT_LAB_ROUTES = {
       ctx.lineTo(padL + plotW, baseY);
       ctx.stroke();
 
-      // 시간 눈금
       ctx.fillStyle = isDark ? '#94a3b8' : '#64748b';
       ctx.font = '10px JetBrains Mono, monospace';
       const stepT = maxTime <= 12 ? 2 : 5;
@@ -1528,17 +1352,14 @@ const DEFAULT_LAB_ROUTES = {
         ctx.fillText(`${t}m`, px - 6, baseY + 16);
       }
 
-      // 가우시안 피크 계산 (σ = w / 4)
       const s0 = 0.08;
       const s1 = Math.max(0.06, w_caf / 4);
       const s2 = Math.max(0.07, w_nap / 4);
 
-      // 피크 높이는 면적 일정 가정 시 σ에 반비례
       const h0 = 0.45;
       const h1 = Math.min(0.92, 0.22 / s1);
       const h2 = Math.min(0.88, 0.26 / s2);
 
-      // 전체 검출기 신호 곡선
       ctx.beginPath();
       for (let i = 0; i <= 500; i++) {
         const t = (i / 500) * maxTime;
@@ -1556,7 +1377,6 @@ const DEFAULT_LAB_ROUTES = {
       ctx.lineWidth = 2.4;
       ctx.stroke();
 
-      // 피크 라벨 표기
       const drawPeakLabel = (tVal, hVal, label, color) => {
         if (tVal > maxTime) return;
         const px = padL + (tVal / maxTime) * plotW;
@@ -1690,7 +1510,6 @@ const DEFAULT_LAB_ROUTES = {
 
       body.innerHTML = `
         <div class="space-y-5">
-          <!-- 반응 주제 선택 탭 -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             ${Object.entries(ORGANIC_TOPICS)
               .map(
@@ -1710,7 +1529,6 @@ const DEFAULT_LAB_ROUTES = {
               .join('')}
           </div>
 
-          <!-- 조건 토글 버튼 -->
           <div class="rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
             <div class="text-xs font-bold text-slate-700 dark:text-slate-300">${topic.title} — 조건 선택</div>
             <div class="grid grid-cols-1 gap-2">
@@ -1734,7 +1552,6 @@ const DEFAULT_LAB_ROUTES = {
             </div>
           </div>
 
-          <!-- 반응 도식 흐름 카드 (기질 -> 시약 -> 생성물) -->
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
             <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3.5">
               <span class="text-[10px] font-mono text-slate-400 uppercase">1. 출발 기질 (Substrate)</span>
@@ -1750,7 +1567,6 @@ const DEFAULT_LAB_ROUTES = {
             </div>
           </div>
 
-          <!-- 입체화학 / 위치선택성 분석 박스 -->
           <div class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-bold text-sky-600 dark:text-sky-400">🎯 입체화학 · 위치선택성 핵심 결론</span>
@@ -1759,7 +1575,6 @@ const DEFAULT_LAB_ROUTES = {
             <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${cond.stereoOutcome}</p>
           </div>
 
-          <!-- 단계별 전자 이동 메커니즘 -->
           <div class="space-y-2">
             <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">단계별 전자 이동 (Curved-Arrow Flow)</div>
             ${cond.steps
@@ -1792,38 +1607,28 @@ const DEFAULT_LAB_ROUTES = {
     // =========================================================================
     function renderLab5InorganicSim() {
       const body = document.getElementById('simBody');
-      const dCount = state.sim.iDCount; // 1 ~ 10
+      const dCount = state.sim.iDCount;
       const isStrong = state.sim.iFieldStrength === 'strong';
-      const jtMode = state.sim.iJtMode; // 'ideal' | 'elongation' | 'compression'
+      const jtMode = state.sim.iJtMode;
 
-      // 1차 팔면체(Oh) 전자 배치 계산 (t2g: 3개, eg: 2개)
       let t2g = 0;
       let eg = 0;
-      let pairingExtra = 0; // 구형장 대비 추가 전자쌍 수
+      let pairingExtra = 0;
 
       if (!isStrong) {
-        // 약한 장 (고스핀): t2g(3) -> eg(2) -> t2g 쌍(3) -> eg 쌍(2)
         t2g = Math.min(3, dCount) + Math.max(0, Math.min(3, dCount - 5));
         eg = Math.max(0, Math.min(2, dCount - 3)) + Math.max(0, Math.min(2, dCount - 8));
       } else {
-        // 강한 장 (저스핀): t2g(6) 먼저 채운 뒤 eg(4)
         t2g = Math.min(6, dCount);
         eg = Math.max(0, dCount - 6);
       }
 
-      // 추가 전자쌍(P) 계산
       const pairsOct = Math.max(0, t2g - 3) + Math.max(0, eg - 2);
       const pairsSph = Math.max(0, dCount - 5);
       pairingExtra = Math.max(0, pairsOct - pairsSph);
 
-      // 기본 CFSE (Δo 단위): -0.4 * t2g + 0.6 * eg
       const baseCfseDelta = -0.4 * t2g + 0.6 * eg;
 
-      // 얀-텔러 2차 갈라짐 (Oh -> D4h) 전자 배치 및 추가 안정화 판정
-      // t2g -> (dxz, dyz) [2개], (dxy) [1개]
-      // eg  -> (dz2) [1개], (dx2-y2) [1개]
-      // z-축 신장(Elongation): z 성분 오비탈 안정화 -> dxz,dyz(-1/3 δ1), dxy(+2/3 δ1) / dz2(-0.5 δ2), dx2-y2(+0.5 δ2)
-      // z-축 압축(Compression): z 성분 오비탈 불안정화 -> dxy(-2/3 δ1), dxz,dyz(+1/3 δ1) / dx2-y2(-0.5 δ2), dz2(+0.5 δ2)
       const isEgAsymmetric = eg === 1 || eg === 3;
       const isT2gAsymmetric = t2g === 1 || t2g === 2 || t2g === 4 || t2g === 5;
       const jtStatus = isEgAsymmetric
@@ -1832,13 +1637,11 @@ const DEFAULT_LAB_ROUTES = {
         ? '약한 얀-텔러 활성 (t2g 비대칭 점유)'
         : '얀-텔러 비활성 (대칭 전자 배치)';
 
-      // 홀전자 수 & 스핀만 자기 모멘트 μ_so = sqrt(n(n+2))
       const unpairedT2g = t2g <= 3 ? t2g : 6 - t2g;
       const unpairedEg = eg <= 2 ? eg : 4 - eg;
       const unpairedTotal = unpairedT2g + unpairedEg;
       const muSo = Math.sqrt(unpairedTotal * (unpairedTotal + 2));
 
-      // 오비탈 슬롯별 전자 화살표 헬퍼
       const drawOrbitalArrows = (cx, cy, up, down) => {
         let s = '';
         if (up) {
@@ -1852,7 +1655,6 @@ const DEFAULT_LAB_ROUTES = {
         return s;
       };
 
-      // 각 5개 오비탈(xz, yz, xy, z2, x2-y2)의 전자(up/down) 배분
       const orbSlots = {
         xz: { up: t2g >= 1, down: t2g >= 4 },
         yz: { up: t2g >= 2, down: t2g >= 5 },
@@ -1861,7 +1663,6 @@ const DEFAULT_LAB_ROUTES = {
         x2y2: { up: eg >= 2, down: eg >= 4 },
       };
 
-      // z-축 압축 시 낮은 준위(dxy / dx2-y2)가 먼저 채워지도록 시각 슬롯 스왑
       if (jtMode === 'compression') {
         orbSlots.xy = { up: t2g >= 1, down: t2g >= 4 };
         orbSlots.xz = { up: t2g >= 2, down: t2g >= 5 };
@@ -1870,7 +1671,6 @@ const DEFAULT_LAB_ROUTES = {
         orbSlots.z2 = { up: eg >= 2, down: eg >= 4 };
       }
 
-      // Y 좌표 설정 (1차 Oh vs 2차 D4h)
       const yEgOh = 72;
       const yT2gOh = 178;
 
@@ -1897,7 +1697,6 @@ const DEFAULT_LAB_ROUTES = {
 
       body.innerHTML = `
         <div class="space-y-5">
-          <!-- 상단 제어 패널: d 전자 수, 리간드 장, 얀-텔러 모드 -->
           <div class="grid grid-cols-1 md:grid-cols-12 gap-4 bg-slate-50 dark:bg-slate-950/80 p-4 rounded-xl border border-slate-200 dark:border-slate-800">
             <div class="md:col-span-5">
               <div class="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -1977,7 +1776,6 @@ const DEFAULT_LAB_ROUTES = {
             </div>
           </div>
 
-          <!-- SVG 에너지 준위 다이어그램 & 물리량 요약 -->
           <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
             <div class="md:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-4">
               <div class="flex items-center justify-between text-xs mb-1">
@@ -1985,20 +1783,16 @@ const DEFAULT_LAB_ROUTES = {
                 <span class="font-mono text-[11px] text-violet-500">${jtMode === 'ideal' ? 'Oh 대칭' : 'D4h 2차 분리'}</span>
               </div>
               <svg viewBox="0 0 420 235" class="w-full">
-                <!-- 무게중심 기준선 -->
                 <line x1="25" y1="135" x2="395" y2="135" stroke="${lineStroke}" stroke-width="1" stroke-dasharray="4 4" stroke-opacity="0.5"/>
                 <text x="28" y="130" font-size="9" fill="${labelFill}" font-family="monospace">무게중심 (0.0 Δo)</text>
 
-                <!-- 1차 Oh 준위 (좌측: x=65..175) -->
                 <text x="120" y="22" text-anchor="middle" font-size="10.5" font-weight="bold" fill="${labelFill}">1차 팔면체 (Oh)</text>
-                <!-- eg (+0.6 Δo) -->
                 <line x1="72" y1="${yEgOh}" x2="112" y2="${yEgOh}" stroke="${lineStroke}" stroke-width="2.5"/>
                 <line x1="126" y1="${yEgOh}" x2="166" y2="${yEgOh}" stroke="${lineStroke}" stroke-width="2.5"/>
                 <text x="172" y="${yEgOh + 3}" font-size="10" font-family="monospace" fill="#f59e0b">eg (+0.6Δo)</text>
                 ${jtMode === 'ideal' ? drawOrbitalArrows(92, yEgOh, orbSlots.z2.up, orbSlots.z2.down) : ''}
                 ${jtMode === 'ideal' ? drawOrbitalArrows(146, yEgOh, orbSlots.x2y2.up, orbSlots.x2y2.down) : ''}
 
-                <!-- t2g (-0.4 Δo) -->
                 <line x1="56" y1="${yT2gOh}" x2="90" y2="${yT2gOh}" stroke="${lineStroke}" stroke-width="2.5"/>
                 <line x1="100" y1="${yT2gOh}" x2="134" y2="${yT2gOh}" stroke="${lineStroke}" stroke-width="2.5"/>
                 <line x1="144" y1="${yT2gOh}" x2="178" y2="${yT2gOh}" stroke="${lineStroke}" stroke-width="2.5"/>
@@ -2007,33 +1801,27 @@ const DEFAULT_LAB_ROUTES = {
                 ${jtMode === 'ideal' ? drawOrbitalArrows(117, yT2gOh, orbSlots.yz.up, orbSlots.yz.down) : ''}
                 ${jtMode === 'ideal' ? drawOrbitalArrows(161, yT2gOh, orbSlots.xy.up, orbSlots.xy.down) : ''}
 
-                <!-- 2차 D4h 얀-텔러 갈라짐 (우측: x=255..375) -->
                 ${
                   jtMode !== 'ideal'
                     ? `
                   <text x="315" y="22" text-anchor="middle" font-size="10.5" font-weight="bold" fill="#a78bfa">2차 D4h 찌그러짐</text>
-                  <!-- 연결 점선 -->
                   <line x1="166" y1="${yEgOh}" x2="265" y2="${yX2Y2}" stroke="#a78bfa" stroke-width="1" stroke-dasharray="3 3"/>
                   <line x1="166" y1="${yEgOh}" x2="265" y2="${yZ2}" stroke="#a78bfa" stroke-width="1" stroke-dasharray="3 3"/>
                   <line x1="178" y1="${yT2gOh}" x2="255" y2="${yXy}" stroke="#a78bfa" stroke-width="1" stroke-dasharray="3 3"/>
                   <line x1="178" y1="${yT2gOh}" x2="255" y2="${yXzYz}" stroke="#a78bfa" stroke-width="1" stroke-dasharray="3 3"/>
 
-                  <!-- dx2-y2 -->
                   <line x1="265" y1="${yX2Y2}" x2="315" y2="${yX2Y2}" stroke="#a78bfa" stroke-width="2.5"/>
                   <text x="322" y="${yX2Y2 + 3}" font-size="9.5" font-family="monospace" fill="${labelFill}">dx²-y²</text>
                   ${drawOrbitalArrows(290, yX2Y2, orbSlots.x2y2.up, orbSlots.x2y2.down)}
 
-                  <!-- dz2 -->
                   <line x1="265" y1="${yZ2}" x2="315" y2="${yZ2}" stroke="#a78bfa" stroke-width="2.5"/>
                   <text x="322" y="${yZ2 + 3}" font-size="9.5" font-family="monospace" fill="${labelFill}">dz²</text>
                   ${drawOrbitalArrows(290, yZ2, orbSlots.z2.up, orbSlots.z2.down)}
 
-                  <!-- dxy -->
                   <line x1="265" y1="${yXy}" x2="315" y2="${yXy}" stroke="#a78bfa" stroke-width="2.5"/>
                   <text x="322" y="${yXy + 3}" font-size="9.5" font-family="monospace" fill="${labelFill}">dxy</text>
                   ${drawOrbitalArrows(290, yXy, orbSlots.xy.up, orbSlots.xy.down)}
 
-                  <!-- dxz, dyz -->
                   <line x1="252" y1="${yXzYz}" x2="286" y2="${yXzYz}" stroke="#a78bfa" stroke-width="2.5"/>
                   <line x1="294" y1="${yXzYz}" x2="328" y2="${yXzYz}" stroke="#a78bfa" stroke-width="2.5"/>
                   <text x="334" y="${yXzYz + 3}" font-size="9.5" font-family="monospace" fill="${labelFill}">dxz,dyz</text>
@@ -2052,7 +1840,6 @@ const DEFAULT_LAB_ROUTES = {
               </svg>
             </div>
 
-            <!-- 우측 물리량 및 얀-텔러 진단 카드 -->
             <div class="md:col-span-5 space-y-3">
               <div class="rounded-xl p-3.5 border ${
                 isEgAsymmetric
@@ -2099,109 +1886,7 @@ const DEFAULT_LAB_ROUTES = {
     }
 
     // =========================================================================
-    // 11. 외부 URL · 배포 관리 모달 (localStorage + JSON Export/Import)
-    // =========================================================================
-    function openUrlModal(focusLabId = null) {
-      const modal = document.getElementById('urlManagerModal');
-      const formList = document.getElementById('urlFormList');
-
-      formList.innerHTML = LABS_DATA.map((lab) => {
-        const saved = state.externalUrls[lab.id] || { url: '', status: 'deployed' };
-        const isHighlighted = focusLabId === lab.id;
-        return `
-          <div class="p-3.5 rounded-xl border ${
-            isHighlighted
-              ? 'border-sky-500 bg-sky-500/5'
-              : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70'
-          } space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-[11px] font-mono font-bold px-2 py-0.5 rounded border ${lab.badgeClass}">${lab.stage}</span>
-                <span class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">${lab.title}</span>
-              </div>
-              <span class="text-[11px] font-mono text-slate-400">${lab.engTitle}</span>
-            </div>
-            <div class="flex flex-col sm:flex-row gap-2">
-              <input
-                type="url"
-                data-lab-url="${lab.id}"
-                value="${saved.url || ''}"
-                placeholder="https://your-site.vercel.app 또는 GitHub Pages 주소 입력..."
-                class="flex-1 px-3 py-2 rounded-lg text-xs font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:border-sky-500"
-              />
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      modal.classList.remove('hidden');
-    }
-
-    function closeUrlModal() {
-      document.getElementById('urlManagerModal').classList.add('hidden');
-    }
-
-    function handleSaveUrls() {
-      const inputs = document.querySelectorAll('[data-lab-url]');
-      inputs.forEach((inp) => {
-        const labId = inp.getAttribute('data-lab-url');
-        state.externalUrls[labId] = {
-          url: inp.value.trim(),
-          updatedAt: new Date().toISOString(),
-        };
-      });
-      saveExternalUrls();
-      closeUrlModal();
-      if (state.view === 'lobby') renderLobby();
-      else renderWorkspaceSidebar();
-      showToast('외부 배포 URL 설정이 브라우저에 저장되었습니다.', 'success');
-    }
-
-    function handleExportJson() {
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        completedModules: state.completedModules,
-        externalUrls: state.externalUrls,
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'kscience-chemlab-hub-config.json';
-      a.click();
-      URL.revokeObjectURL(a.href);
-      showToast('설정 JSON 파일이 다운로드되었습니다.', 'info');
-    }
-
-    function handleImportJson(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (parsed.externalUrls && typeof parsed.externalUrls === 'object') {
-            state.externalUrls = parsed.externalUrls;
-            saveExternalUrls();
-          }
-          if (Array.isArray(parsed.completedModules)) {
-            state.completedModules = parsed.completedModules;
-            saveCompleted();
-          }
-          updateGlobalProgressUI();
-          openUrlModal();
-          if (state.view === 'lobby') renderLobby();
-          else renderWorkspaceSidebar();
-          showToast('JSON 설정을 성공적으로 불러왔습니다.', 'success');
-        } catch (err) {
-          showToast('올바른 JSON 설정 파일이 아닙니다.', 'warn');
-        }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
-    }
-
-    // =========================================================================
-    // 12. 초기 이벤트 바인딩 및 부트스트랩
+    // 11. 초기 이벤트 바인딩 및 부트스트랩
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       applyTheme(state.theme);
@@ -2250,15 +1935,6 @@ const DEFAULT_LAB_ROUTES = {
         });
         renderLobby();
       });
-
-      // URL 관리 모달 이벤트
-      document.getElementById('urlModalOpenBtn').addEventListener('click', () => openUrlModal());
-      document.getElementById('urlModalOpenBtnMobile').addEventListener('click', () => openUrlModal());
-      document.getElementById('urlModalCloseBtn').addEventListener('click', closeUrlModal);
-      document.getElementById('urlModalCancelBtn').addEventListener('click', closeUrlModal);
-      document.getElementById('saveUrlConfigBtn').addEventListener('click', handleSaveUrls);
-      document.getElementById('exportJsonBtn').addEventListener('click', handleExportJson);
-      document.getElementById('importJsonInput').addEventListener('change', handleImportJson);
 
       // 창 크기 변경 시 활성 캔버스 리사이즈 대응
       window.addEventListener('resize', () => {
