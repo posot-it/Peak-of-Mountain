@@ -1,0 +1,2971 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InorgLab Pro — Miessler 5판 기반 무기화학 통합 인터랙티브 실험실</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      word-break: keep-all;
+    }
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 360px;
+      overflow: hidden;
+      border-radius: 0.875rem;
+      touch-action: none;
+    }
+    .canvas-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.55);
+    }
+    input[type="range"] {
+      accent-color: #6366f1;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+  <!-- 상단 글로벌 헤더 & 3개 핵심 모듈 내비게이션 -->
+  <header class="sticky top-0 z-40 border-b border-slate-200/90 dark:border-slate-800/90 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- 브랜드 로고 & 교재 레퍼런스 배지 -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 via-violet-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0">
+            <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+              <line x1="12" y1="22" x2="12" y2="12"></line>
+              <polyline points="21 7 12 12 3 7"></polyline>
+              <circle cx="12" cy="12" r="2.2" fill="currentColor"></circle>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight bg-gradient-to-r from-indigo-600 to-cyan-600 dark:from-indigo-400 dark:to-cyan-300 bg-clip-text text-transparent">
+                InorgLab Pro
+              </h1>
+              <span class="text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-300 border border-indigo-500/25">
+                Miessler 5e Edition
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              무기화학 통합 인터랙티브 실험실 · 군론 · 결정장/리간드장 · 배위·유기금속화학
+            </p>
+          </div>
+        </div>
+
+        <!-- 모바일 테마 토글 -->
+        <button id="themeToggleMobile" onclick="toggleTheme()" class="lg:hidden p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="다크/라이트 모드 전환">
+          <span class="theme-icon-label text-sm">☀️ 라이트</span>
+        </button>
+      </div>
+
+      <!-- 3개 핵심 모듈 탭 스위처 + 데스크톱 테마 토글 -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
+        <nav class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-950 p-1.5 rounded-xl border border-slate-200 dark:border-slate-800">
+          <button onclick="switchMainTab('tab1')" id="btn-tab1" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap bg-indigo-600 text-white shadow-sm">
+            [Ch. 4] 군론 &amp; 3D 점군·지표표
+          </button>
+          <button onclick="switchMainTab('tab2')" id="btn-tab2" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            [Ch. 10–11] CFT/LFT · 얀-텔러 · 스펙트럼
+          </button>
+          <button onclick="switchMainTab('tab3')" id="btn-tab3" class="tab-btn px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            [Ch. 9 &amp; 13] 배위 이성질체 &amp; 18전자 랩
+          </button>
+        </nav>
+
+        <button id="themeToggleDesktop" onclick="toggleTheme()" class="hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition shrink-0">
+          <span class="theme-icon-label">☀️ 라이트</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: [Ch. 4] 군론(Group Theory) & 점군(Point Group) 3D 대칭·지표표 뷰어 -->
+    <!-- ===================================================================== -->
+    <section id="view-tab1" class="space-y-5">
+      <!-- 상단 분자 프리셋 바 & 모드 선택 -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
+          <div>
+            <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Chapter 4 · Symmetry and Group Theory</span>
+            <h2 class="text-base sm:text-lg font-bold">12종 대표 분자 3D 대칭 조작 · 지표표 · 점군 판별 플로우차트</h2>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="toggleSymQuizMode()" id="btn-sym-quiz-toggle" class="px-3.5 py-2 rounded-xl text-xs font-bold border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition">
+              🧭 점군 판별 플로우차트 퀴즈 열기
+            </button>
+            <button onclick="resetSymmetryState()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+              초기 위치 복원
+            </button>
+          </div>
+        </div>
+
+        <!-- 12종 프리셋 버튼 그리드 -->
+        <div id="moleculePresetBar" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2"></div>
+      </div>
+
+      <!-- 플로우차트 퀴즈 패널 (토글식) -->
+      <div id="symQuizPanel" class="hidden rounded-2xl bg-gradient-to-r from-amber-500/10 via-orange-500/5 to-indigo-500/10 border border-amber-500/35 p-5 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1.5 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-500 text-slate-950">Miessler Fig. 4.11 결정 트리</span>
+              <span id="quizTargetHint" class="text-xs font-semibold text-amber-800 dark:text-amber-200">3D 분자를 직접 드래그해 회전시키면서 대칭 요소를 판별하세요!</span>
+            </div>
+            <h3 id="quizQuestionText" class="text-base font-bold text-slate-900 dark:text-white pt-1">질문 로딩 중...</h3>
+            <p id="quizHelperText" class="text-xs text-slate-600 dark:text-slate-300"></p>
+          </div>
+          <div id="quizOptionsContainer" class="flex flex-wrap items-center gap-2 shrink-0"></div>
+        </div>
+        <div id="quizHistoryLog" class="mt-3 pt-3 border-t border-amber-500/20 flex flex-wrap items-center gap-2 text-xs"></div>
+      </div>
+
+      <!-- 메인 12컬럼 그리드: 좌측 3D 뷰어(7) + 우측 대칭 조작 & 지표표(5) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- 좌측: Three.js 3D 대칭 캔버스 -->
+        <div class="lg:col-span-7 flex flex-col gap-4">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span id="activeMolTitle" class="text-base font-bold">H₂O (물)</span>
+                <span id="activeMolPG" class="px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-indigo-600 text-white">C₂v</span>
+                <span id="activeMolOrder" class="text-xs font-mono text-slate-500 dark:text-slate-400">군 위수 h = 4</span>
+              </div>
+              <div class="flex items-center gap-3 text-xs">
+                <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                  <input type="checkbox" id="chkAtomLabels" checked onchange="updateSymVisuals()" class="rounded text-indigo-600" />
+                  <span>원자 번호 라벨</span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer select-none">
+                  <input type="checkbox" id="chkGhostCompare" checked onchange="updateSymVisuals()" class="rounded text-indigo-600" />
+                  <span>고스트 잔상 비교</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 3D 뷰포트 -->
+            <div class="canvas-container bg-slate-900 border border-slate-800 h-[400px] sm:h-[440px]" id="symCanvasWrap">
+              <div id="symLabelsOverlay" class="pointer-events-none absolute inset-0 overflow-hidden z-10"></div>
+              <div class="absolute bottom-3 left-3 z-10 bg-slate-950/75 backdrop-blur-sm border border-slate-700/80 rounded-lg px-3 py-1.5 text-[11px] text-slate-300">
+                🖱️ 좌클릭 드래그: 회전 · 휠/핀치: 확대/축소 · 우클릭 드래그: 이동
+              </div>
+              <div id="symAnimBanner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-10 bg-indigo-600/95 text-white px-4 py-1.5 rounded-full text-xs font-bold shadow-lg">
+                대칭 조작 실행 중...
+              </div>
+            </div>
+
+            <!-- 대칭 요소 오버레이 토글 컨트롤 -->
+            <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800">
+              <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">대칭 요소 3D 오버레이 표시</div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="toggleSymOverlay('cn')" id="ov-cn" class="ov-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-cyan-500/40 bg-cyan-500/15 text-cyan-700 dark:text-cyan-300">
+                  주회전축 (Cₙ)
+                </button>
+                <button onclick="toggleSymOverlay('c2')" id="ov-c2" class="ov-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-teal-500/40 bg-teal-500/15 text-teal-700 dark:text-teal-300">
+                  수직 C₂ 축
+                </button>
+                <button onclick="toggleSymOverlay('sigmav')" id="ov-sigmav" class="ov-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-indigo-500/40 bg-indigo-500/15 text-indigo-700 dark:text-indigo-300">
+                  거울면 (σᵥ / σd)
+                </button>
+                <button onclick="toggleSymOverlay('sigmah')" id="ov-sigmah" class="ov-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-violet-500/40 bg-violet-500/15 text-violet-700 dark:text-violet-300">
+                  수평 거울면 (σh)
+                </button>
+                <button onclick="toggleSymOverlay('inv')" id="ov-inv" class="ov-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-rose-500/40 bg-rose-500/15 text-rose-700 dark:text-rose-300">
+                  반전 중심 (i)
+                </button>
+                <button onclick="toggleSymOverlay('sn')" id="ov-sn" class="ov-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                  반사회전축 (Sₙ)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 실시간 대칭 조작 실행 버튼 & 원자 치환 로그 -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="text-sm font-bold">실시간 3D 대칭 조작 (Symmetry Operations)</h3>
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">조작 후 고스트 잔상과 원자 번호 치환을 확인하세요</span>
+            </div>
+            <div id="symOperationButtons" class="flex flex-wrap gap-2 mb-3"></div>
+            <div id="symPermutationLog" class="rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 font-mono text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+              대기 중: 위 대칭 조작 버튼을 클릭하면 분자가 3D 공간에서 변환되며 동등한 원자 치환(Permutation) 결과를 기록합니다.
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측: [신규 살 붙이기 1] 지표표(Character Table) & IR/Raman 진동 선택률 분석 -->
+        <div class="lg:col-span-5 flex flex-col gap-4">
+          <!-- 지표표 카드 -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <div>
+                <span class="text-[11px] font-mono font-semibold text-indigo-600 dark:text-indigo-400">Character Table &amp; Basis Functions</span>
+                <h3 id="charTableTitle" class="text-base font-bold">점군 C₂v 지표표</h3>
+              </div>
+              <span id="charTableOrderBadge" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                h = 4
+              </span>
+            </div>
+            <p id="symElementsSummary" class="text-xs text-slate-600 dark:text-slate-400 mb-3"></p>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+              <table id="characterTableEl" class="w-full text-xs font-mono text-center border-collapse"></table>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2">
+              * 기약표현 행을 클릭하면 해당 대칭종의 직교좌표(IR 활성) 및 이차함수/d-오비탈(Raman 활성) 기저를 하이라이트합니다.
+            </p>
+          </div>
+
+          <!-- IR / Raman 활성 & 상호 배제 원리 분석 -->
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold">분광학적 선택률 &amp; 상호 배제 원리 (Ch. 4.4)</h3>
+              <span id="mutualExclusionBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full"></span>
+            </div>
+            <div id="irRamanAnalysisBox" class="space-y-2 text-xs"></div>
+          </div>
+
+          <!-- 분자 구조 및 대칭 해설 -->
+          <div class="rounded-2xl bg-indigo-500/5 dark:bg-indigo-500/10 border border-indigo-500/25 p-4 text-xs space-y-1.5">
+            <div class="font-bold text-indigo-700 dark:text-indigo-300">📘 Miessler 5판 구조 및 대칭 노트</div>
+            <p id="molStructuralNote" class="text-slate-700 dark:text-slate-300 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: [Ch. 10–11] 결정장/리간드장 이론(CFT/LFT), 얀-텔러 & 전자 스펙트럼 -->
+    <!-- ===================================================================== -->
+    <section id="view-tab2" class="hidden space-y-5">
+      <!-- 상단 배위 기하구조 · 금속 이온 · 리간드 분광화학적 계열 제어 바 -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-cyan-600 dark:text-cyan-400">Chapters 10 &amp; 11 · Coordination Chemistry: Bonding &amp; Electronic Spectra</span>
+            <h2 class="text-base sm:text-lg font-bold">결정장/리간드장 오비탈 갈라짐 · 얀-텔러 찌그러짐 · d–d 스펙트럼 시뮬레이터</h2>
+          </div>
+          <!-- 대표 착물 원클릭 프리셋 -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs text-slate-500 dark:text-slate-400 mr-1">빠른 착물 프리셋:</span>
+            <button onclick="applyCftPreset('Fe_H2O_HS')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white transition">[Fe(H₂O)₆]²⁺</button>
+            <button onclick="applyCftPreset('Fe_CN_LS')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white transition">[Fe(CN)₆]⁴⁻</button>
+            <button onclick="applyCftPreset('Cu_H2O_JT')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white transition">[Cu(H₂O)₆]²⁺ (JT)</button>
+            <button onclick="applyCftPreset('Mn_H2O_d5')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white transition">[Mn(H₂O)₆]²⁺ (d⁵)</button>
+            <button onclick="applyCftPreset('Ni_Cl_Td')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white transition">[NiCl₄]²⁻ (Td)</button>
+            <button onclick="applyCftPreset('Pt_Cl_D4h')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white transition">[PtCl₄]²⁻ (D₄h)</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-2 border-t border-slate-200 dark:border-slate-800">
+          <!-- 1. 배위 기하구조 -->
+          <div class="space-y-1.5">
+            <label class="text-xs font-bold text-slate-600 dark:text-slate-300">1. 배위 기하구조 (Geometry)</label>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="setCftGeometry('Oh')" id="geo-Oh" class="geo-btn py-2 px-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">팔면체 (Oₕ)</button>
+              <button onclick="setCftGeometry('Td')" id="geo-Td" class="geo-btn py-2 px-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">사면체 (Td)</button>
+              <button onclick="setCftGeometry('D4h')" id="geo-D4h" class="geo-btn py-2 px-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">사각평면 (D₄h)</button>
+            </div>
+          </div>
+
+          <!-- 2. d-전자 수 및 대표 이온 -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold text-slate-600 dark:text-slate-300">2. 중심 금속 d-전자 수</label>
+              <span id="dCountBadge" class="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">d⁶ (Fe²⁺, Co³⁺)</span>
+            </div>
+            <input type="range" id="sliderDCount" min="1" max="10" value="6" oninput="updateCftState()" class="w-full" />
+            <div class="flex justify-between text-[10px] font-mono text-slate-400">
+              <span>d¹</span><span>d³</span><span>d⁵</span><span>d⁷</span><span>d⁹</span><span>d¹⁰</span>
+            </div>
+          </div>
+
+          <!-- 3. 분광화학적 계열 리간드 선택 -->
+          <div class="space-y-1.5">
+            <label class="text-xs font-bold text-slate-600 dark:text-slate-300">3. 분광화학적 계열 리간드</label>
+            <select id="selectLigand" onchange="onLigandSelectChange()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-semibold">
+              <option value="I">I⁻ (약한 장, π-주개) — Δ₀ ≈ 9,000 cm⁻¹</option>
+              <option value="Br">Br⁻ (약한 장, π-주개) — Δ₀ ≈ 10,500 cm⁻¹</option>
+              <option value="Cl">Cl⁻ (약한 장, π-주개) — Δ₀ ≈ 12,500 cm⁻¹</option>
+              <option value="F">F⁻ (약한 장, π-주개) — Δ₀ ≈ 14,500 cm⁻¹</option>
+              <option value="OH">OH⁻ (약~중간 장, π-주개) — Δ₀ ≈ 16,000 cm⁻¹</option>
+              <option value="H2O" selected>H₂O (중간 장, 약한 π-주개) — Δ₀ ≈ 18,500 cm⁻¹</option>
+              <option value="NH3">NH₃ (중~강한 장, σ-only) — Δ₀ ≈ 22,500 cm⁻¹</option>
+              <option value="en">en (강한 장, σ-only 킬레이트) — Δ₀ ≈ 24,500 cm⁻¹</option>
+              <option value="CN">CN⁻ (매우 강한 장, π-받개) — Δ₀ ≈ 31,000 cm⁻¹</option>
+              <option value="CO">CO (최강 장, 강한 π-받개) — Δ₀ ≈ 34,000 cm⁻¹</option>
+            </select>
+          </div>
+
+          <!-- 4. Δ vs P (쌍 형성 에너지) 미세 조절 -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold text-slate-600 dark:text-slate-300">4. 갈라짐(Δ) vs 쌍 에너지(P)</label>
+              <span id="spinStateBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300">고스핀 (Δ &lt; P)</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-[11px]">
+              <div>
+                <div class="flex justify-between font-mono"><span>Δ:</span><span id="valDeltaCm">18,500</span></div>
+                <input type="range" id="sliderDelta" min="6000" max="36000" step="500" value="18500" oninput="updateCftState()" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between font-mono"><span>P:</span><span id="valPairingCm">21,000</span></div>
+                <input type="range" id="sliderPairing" min="12000" max="30000" step="500" value="21000" oninput="updateCftState()" class="w-full" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 얀-텔러(Jahn-Teller) 효과 & [신규 살 붙이기 3] LFT π-상호작용 제어 바 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- 얀-텔러 효과 제어 -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-mono font-bold text-rose-500">Jahn-Teller Theorem (Oₕ → D₄h)</span>
+              <h3 class="text-sm font-bold">얀-텔러(Jahn-Teller) 축 방향 찌그러짐 제어</h3>
+            </div>
+            <span id="jtActivityBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30">
+              약한 얀-텔러 활성 (t₂g⁴e g²)
+            </span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="setJtMode('none')" id="jt-none" class="jt-btn py-2 px-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">이상적 팔면체 (Oₕ)</button>
+            <button onclick="setJtMode('elongation')" id="jt-elongation" class="jt-btn py-2 px-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">z-축 신장 (Elongation)</button>
+            <button onclick="setJtMode('compression')" id="jt-compression" class="jt-btn py-2 px-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">z-축 압축 (Compression)</button>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <span class="text-xs font-semibold whitespace-nowrap">찌그러짐 강도 (δ):</span>
+            <input type="range" id="sliderJtDistortion" min="0" max="100" value="45" oninput="updateCftState()" class="flex-1" />
+            <span id="jtDistortionPct" class="text-xs font-mono font-bold w-12 text-right">45%</span>
+          </div>
+          <p id="jtExplanationText" class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed"></p>
+        </div>
+
+        <!-- [신규 살 붙이기 3] LFT π-상호작용 (Miessler Ch. 10.3) -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-mono font-bold text-violet-500">Ligand Field Theory · π-Interaction (Miessler Ch. 10.3)</span>
+              <h3 class="text-sm font-bold">리간드장 이론(LFT) σ / π-주개 / π-받개 오비탈 상호작용</h3>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="setLftPiMode('sigma')" id="lft-sigma" class="lft-btn py-2 px-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">σ-only (NH₃, en)</button>
+            <button onclick="setLftPiMode('donor')" id="lft-donor" class="lft-btn py-2 px-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">π-주개 (Cl⁻, F⁻, H₂O)</button>
+            <button onclick="setLftPiMode('acceptor')" id="lft-acceptor" class="lft-btn py-2 px-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">π-받개 (CN⁻, CO)</button>
+          </div>
+
+          <div id="lftExplanationBox" class="rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 text-xs text-slate-700 dark:text-slate-300 leading-relaxed"></div>
+        </div>
+      </div>
+
+      <!-- 중앙 12컬럼: 좌측 에너지 준위 SVG 다이어그램(6) + 우측 3D d-오비탈 로브 뷰어(6) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- 좌측: 무게중심 보존 & LFT/JT 에너지 준위 SVG 다이어그램 -->
+        <div class="lg:col-span-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold">d-오비탈 에너지 준위 &amp; 전자 배치 다이어그램</h3>
+            <span class="text-[11px] font-mono text-slate-500">무게중심(Barycenter) 보존 기준</span>
+          </div>
+          <div class="flex-1 flex items-center justify-center bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+            <svg id="cftEnergySvg" viewBox="0 0 560 360" class="w-full h-auto max-h-[360px]"></svg>
+          </div>
+          <!-- 정량 계산 결과 요약 바 -->
+          <div class="grid grid-cols-3 gap-2 mt-3">
+            <div class="rounded-xl bg-slate-100 dark:bg-slate-950 p-2.5 border border-slate-200 dark:border-slate-800">
+              <div class="text-[11px] text-slate-500">CFSE (결정장 안정화 에너지)</div>
+              <div id="cfseResultText" class="text-xs sm:text-sm font-mono font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">-0.40 Δ₀</div>
+            </div>
+            <div class="rounded-xl bg-slate-100 dark:bg-slate-950 p-2.5 border border-slate-200 dark:border-slate-800">
+              <div class="text-[11px] text-slate-500">홀전자 수 (n) &amp; 스핀만 자기모멘트</div>
+              <div id="magneticResultText" class="text-xs sm:text-sm font-mono font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">n = 4 (4.90 BM)</div>
+            </div>
+            <div class="rounded-xl bg-slate-100 dark:bg-slate-950 p-2.5 border border-slate-200 dark:border-slate-800">
+              <div class="text-[11px] text-slate-500">JT 추가 안정화 (ΔE_JT)</div>
+              <div id="jtStabilityText" class="text-xs sm:text-sm font-mono font-bold text-rose-600 dark:text-rose-400 mt-0.5">0.00 δ₁</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측: 회전 가능한 3D d-오비탈 로브 + 리간드 반발 시각화 뷰어 -->
+        <div class="lg:col-span-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <h3 class="text-sm font-bold">3D d-오비탈 로브 위상(+/-) &amp; 리간드 공간 반발 뷰어</h3>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              <button onclick="selectOrbital3D('dz2')" id="orb-dz2" class="orb-btn px-2 py-1 rounded-lg text-xs font-mono font-bold bg-indigo-600 text-white">dz²</button>
+              <button onclick="selectOrbital3D('dx2y2')" id="orb-dx2y2" class="orb-btn px-2 py-1 rounded-lg text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800">dx²-y²</button>
+              <button onclick="selectOrbital3D('dxy')" id="orb-dxy" class="orb-btn px-2 py-1 rounded-lg text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800">dxy</button>
+              <button onclick="selectOrbital3D('dxz')" id="orb-dxz" class="orb-btn px-2 py-1 rounded-lg text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800">dxz</button>
+              <button onclick="selectOrbital3D('dyz')" id="orb-dyz" class="orb-btn px-2 py-1 rounded-lg text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800">dyz</button>
+            </div>
+          </div>
+
+          <div class="canvas-container bg-slate-900 border border-slate-800 h-[320px] sm:h-[340px]" id="orbCanvasWrap">
+            <div class="absolute top-3 left-3 z-10 flex items-center gap-2 bg-slate-950/75 backdrop-blur-sm border border-slate-700/80 rounded-lg px-2.5 py-1 text-[11px] text-slate-200">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-blue-500"></span><span>파동함수 (+)</span>
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-500 ml-1"></span><span>파동함수 (-)</span>
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 ml-1"></span><span>배위 리간드</span>
+            </div>
+            <div id="orbRepulsionBadge" class="absolute bottom-3 left-3 right-3 z-10 bg-slate-950/80 backdrop-blur-sm border border-slate-700/80 rounded-lg px-3 py-1.5 text-xs text-slate-200"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- [신규 살 붙이기 4] 전자 스펙트럼 & d-d 전이 예측 패널 (Miessler Ch. 11) -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Chapter 11 · Electronic Spectra &amp; Tanabe-Sugano Principles</span>
+            <h3 class="text-base font-bold">전자 스펙트럼 · 바닥 항기호(²ˢ⁺¹L) · 스핀 선택률 및 용액 색깔 예측</h3>
+          </div>
+          <span id="selectionRuleBadge" class="px-3 py-1 rounded-full text-xs font-bold"></span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch">
+          <!-- 바닥 항기호 & 전이 밴드 수 -->
+          <div class="md:col-span-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-500">자유 이온 바닥 항기호 (²ˢ⁺¹L)</span>
+              <span id="specGroundTerm" class="text-base font-mono font-extrabold text-indigo-600 dark:text-indigo-400">⁵D</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-500">착물 바닥 상태 기약표현</span>
+              <span id="specComplexTerm" class="text-sm font-mono font-bold text-slate-800 dark:text-slate-200">⁵T₂g</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-500">예상 d–d 흡수 밴드 개수</span>
+              <span id="specBandCount" class="text-xs font-bold px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">1개 주 밴드 (ν₁)</span>
+            </div>
+            <div id="specTransitionsList" class="pt-2 border-t border-slate-200 dark:border-slate-800 text-xs font-mono text-slate-600 dark:text-slate-300 space-y-1"></div>
+          </div>
+
+          <!-- 예상 흡수 파장 & 보색 용액 스와치 -->
+          <div class="md:col-span-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 flex flex-col justify-between">
+            <div class="space-y-2">
+              <div class="text-xs font-semibold text-slate-500">주 흡수 파수(ν̃) 및 흡수 파장(λ_max)</div>
+              <div class="flex items-baseline gap-2">
+                <span id="specWavelength" class="text-2xl font-mono font-extrabold text-slate-900 dark:text-white">541 nm</span>
+                <span id="specAbsorbedColorName" class="text-xs font-bold text-emerald-600 dark:text-emerald-400">(초록색 광 흡수)</span>
+              </div>
+              <p id="specIntensityNote" class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed"></p>
+            </div>
+
+            <!-- 용액 비커 색깔 미리보기 -->
+            <div class="mt-3 pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center gap-3">
+              <div id="solutionColorSwatch" class="w-12 h-12 rounded-2xl border-2 border-white dark:border-slate-700 shadow-inner shrink-0 transition-colors duration-300"></div>
+              <div>
+                <div class="text-xs font-bold" id="solutionColorTitle">관찰되는 용액 색깔: 붉은 보라색 (Red-Violet)</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400" id="solutionColorDesc">흡수 파장의 보색(Complementary Color)이 투과되어 관찰됩니다.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- UV-Vis 모의 스펙트럼 곡선 SVG -->
+          <div class="md:col-span-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-3 flex flex-col">
+            <div class="text-[11px] font-mono text-slate-500 mb-1">모의 UV-Vis 전자 흡수 스펙트럼 (ε vs λ)</div>
+            <svg id="uvVisSpectrumSvg" viewBox="0 0 340 165" class="w-full h-auto flex-1"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: [Ch. 9 & 13] 배위 이성질현상 & 유기금속 18전자 규칙 랩          -->
+    <!-- ===================================================================== -->
+    <section id="view-tab3" class="hidden space-y-6">
+      <!-- 파트 A: [신규 살 붙이기 5] 배위화합물 입체이성질체 3D 비교 뷰어 (Miessler Ch. 9) -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Chapter 9 · Coordination Chemistry: Structures and Isomers</span>
+            <h2 class="text-base sm:text-lg font-bold">배위화합물 기하이성질체(cis/trans, fac/mer) &amp; 광학이성질체(Δ/Λ) 3D 비교 뷰어</h2>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="setIsomerPair('cistrans')" id="iso-cistrans" class="iso-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">
+              [MA₄B₂] cis vs trans
+            </button>
+            <button onclick="setIsomerPair('facmer')" id="iso-facmer" class="iso-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              [MA₃B₃] fac vs mer
+            </button>
+            <button onclick="setIsomerPair('deltalambda')" id="iso-deltalambda" class="iso-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              [M(en)₃]³⁺ Δ(델타) vs Λ(람다)
+            </button>
+          </div>
+        </div>
+
+        <!-- 좌우 2개의 동기화/독립 회전 3D 이성질체 비교 뷰포트 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- 이성질체 A -->
+          <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-3.5 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span id="isoLeftBadge" class="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-indigo-600 text-white">cis-[Co(NH₃)₄Cl₂]⁺</span>
+                <span id="isoLeftDipole" class="text-xs font-mono font-semibold text-amber-600 dark:text-amber-400">쌍극자 모멘트 μ ≠ 0</span>
+              </div>
+              <span id="isoLeftPG" class="text-xs font-mono text-slate-500">점군: C₂v</span>
+            </div>
+            <div class="canvas-container bg-slate-900 border border-slate-800 h-[280px]" id="isoCanvasLeft"></div>
+            <p id="isoLeftDesc" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+          </div>
+
+          <!-- 이성질체 B -->
+          <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-3.5 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span id="isoRightBadge" class="px-2.5 py-0.5 rounded-md text-xs font-mono font-bold bg-cyan-600 text-white">trans-[Co(NH₃)₄Cl₂]⁺</span>
+                <span id="isoRightDipole" class="text-xs font-mono font-semibold text-emerald-600 dark:text-emerald-400">쌍극자 모멘트 μ = 0</span>
+              </div>
+              <span id="isoRightPG" class="text-xs font-mono text-slate-500">점군: D₄h</span>
+            </div>
+            <div class="canvas-container bg-slate-900 border border-slate-800 h-[280px]" id="isoCanvasRight"></div>
+            <p id="isoRightDesc" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 파트 B: [신규 살 붙이기 6] 유기금속 18전자 규칙 인터랙티브 계산기 (Miessler Ch. 13) -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400">Chapter 13 · Organometallic Chemistry &amp; 18-Electron Rule</span>
+            <h2 class="text-base sm:text-lg font-bold">유기금속 18전자 규칙 인터랙티브 계산기 (중성 원자법 vs 이온법)</h2>
+          </div>
+          <!-- 대표 안정 착물 프리셋 -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs text-slate-500 mr-1">대표 착물 로드:</span>
+            <button onclick="load18ePreset('FeCO5')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-violet-600 hover:text-white transition">Fe(CO)₅</button>
+            <button onclick="load18ePreset('Ferrocene')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-violet-600 hover:text-white transition">Fe(η⁵-C₅H₅)₂</button>
+            <button onclick="load18ePreset('CrCO6')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-violet-600 hover:text-white transition">Cr(CO)₆</button>
+            <button onclick="load18ePreset('Vaska')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-violet-600 hover:text-white transition">Vaska 착물 (16e⁻)</button>
+            <button onclick="load18ePreset('Zeise')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-violet-600 hover:text-white transition">Zeise 염 (16e⁻)</button>
+            <button onclick="load18ePreset('MnCO5Cl')" class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-violet-600 hover:text-white transition">Mn(CO)₅Cl</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- 좌측: 중심 금속, 전체 전하 및 리간드 조립기 (5컬럼) -->
+          <div class="lg:col-span-5 space-y-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold mb-1">중심 전이금속 (족 번호)</label>
+                <select id="selectMetal18e" onchange="calculate18Electron()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-semibold">
+                  <option value="Ti|4">Ti (4족 · d⁴)</option>
+                  <option value="V|5">V (5족 · d⁵)</option>
+                  <option value="Cr|6">Cr (6족 · d⁶)</option>
+                  <option value="Mo|6">Mo (6족 · d⁶)</option>
+                  <option value="W|6">W (6족 · d⁶)</option>
+                  <option value="Mn|7">Mn (7족 · d⁷)</option>
+                  <option value="Re|7">Re (7족 · d⁷)</option>
+                  <option value="Fe|8" selected>Fe (8족 · d⁸)</option>
+                  <option value="Ru|8">Ru (8족 · d⁸)</option>
+                  <option value="Co|9">Co (9족 · d⁹)</option>
+                  <option value="Rh|9">Rh (9족 · d⁹)</option>
+                  <option value="Ir|9">Ir (9족 · d⁹)</option>
+                  <option value="Ni|10">Ni (10족 · d¹⁰)</option>
+                  <option value="Pd|10">Pd (10족 · d¹⁰)</option>
+                  <option value="Pt|10">Pt (10족 · d¹⁰)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">착물 전체 전하 (Total Charge)</label>
+                <select id="selectCharge18e" onchange="calculate18Electron()" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-mono font-semibold">
+                  <option value="-2">-2 (2가 음이온)</option>
+                  <option value="-1">-1 (1가 음이온)</option>
+                  <option value="0" selected>0 (중성 착물)</option>
+                  <option value="1">+1 (1가 양이온)</option>
+                  <option value="2">+2 (2가 양이온)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- 리간드 팔레트 추가 버튼 -->
+            <div>
+              <div class="text-xs font-bold mb-1.5">리간드 추가 (클릭하여 배위)</div>
+              <div id="ligandPalette18e" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- 현재 배위된 리간드 목록 -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold">현재 배위된 리간드 목록</span>
+                <button onclick="clearLigands18e()" class="text-[11px] text-rose-500 hover:underline font-semibold">전체 비우기</button>
+              </div>
+              <div id="activeLigandsList18e" class="flex flex-wrap gap-1.5 min-h-[44px] p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800"></div>
+            </div>
+          </div>
+
+          <!-- 우측: 중성 원자법 vs 이온법 이중 전자 계수표 & 결과 판정 (7컬럼) -->
+          <div class="lg:col-span-7 flex flex-col justify-between gap-4">
+            <!-- 상단 총 전자 수 결과 배너 -->
+            <div id="electronCountResultBanner" class="rounded-xl p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-mono opacity-80" id="complexFormulaDisplay">[Fe(CO)₅]⁰</div>
+                <div class="text-xl sm:text-2xl font-extrabold mt-0.5" id="totalElectronsHeadline">총 원자가 전자 수 = 18 e⁻</div>
+              </div>
+              <div class="text-left sm:text-right">
+                <span id="rule18eStatusBadge" class="inline-block px-3 py-1 rounded-full text-xs font-bold">✅ 18전자 규칙 만족 (포화 안정 착물)</span>
+                <div id="oxidationStateDisplay" class="text-xs font-mono mt-1 opacity-90">금속 산화수: 0 · d⁸ 전자 배치</div>
+              </div>
+            </div>
+
+            <!-- 두 가지 전자 계수법 비교 테이블 (Miessler Table 13.2 형식) -->
+            <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800">
+              <table class="w-full text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
+                    <th class="py-2.5 px-3 text-left font-bold">구성 성분 (Component)</th>
+                    <th class="py-2.5 px-3 text-center font-bold text-indigo-600 dark:text-indigo-400">중성 원자법 (Neutral Atom)</th>
+                    <th class="py-2.5 px-3 text-center font-bold text-cyan-600 dark:text-cyan-400">이온법 (Ionic / Donor Pair)</th>
+                    <th class="py-2.5 px-3 text-left font-bold">리간드 분류 (L / X)</th>
+                  </tr>
+                </thead>
+                <tbody id="electronCountTableBody" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono"></tbody>
+                <tfoot id="electronCountTableFoot" class="bg-slate-100/80 dark:bg-slate-800/60 font-mono font-bold border-t-2 border-slate-300 dark:border-slate-700"></tfoot>
+              </table>
+            </div>
+
+            <div id="organometallicNoteBox" class="rounded-xl bg-violet-500/5 dark:bg-violet-500/10 border border-violet-500/25 p-3.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-slate-200 dark:border-slate-800/80 py-4 px-6 text-center text-xs text-slate-500 dark:text-slate-400">
+    InorgLab Pro · Based on Gary L. Miessler, Paul J. Fischer, Donald A. Tarr, <em>Inorganic Chemistry</em> (5th Ed.) · Interactive 3D &amp; Spectral Simulation Suite
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 0. 전역 테마 & 탭 네비게이션 관리
+    // =========================================================================
+    function toggleTheme() {
+      const htmlEl = document.documentElement;
+      const isDark = htmlEl.classList.toggle('dark');
+      document.querySelectorAll('.theme-icon-label').forEach((el) => {
+        el.textContent = isDark ? '☀️ 라이트' : '🌙 다크';
+      });
+      if (typeof updateCftState === 'function') updateCftState();
+    }
+
+    function switchMainTab(tabId) {
+      ['tab1', 'tab2', 'tab3'].forEach((id) => {
+        const view = document.getElementById('view-' + id);
+        const btn = document.getElementById('btn-' + id);
+        if (id === tabId) {
+          view.classList.remove('hidden');
+          btn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+          btn.classList.remove('text-slate-600', 'dark:text-slate-400');
+        } else {
+          view.classList.add('hidden');
+          btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+          btn.classList.add('text-slate-600', 'dark:text-slate-400');
+        }
+      });
+      // 탭 전환 시 Three.js 캔버스 리사이즈 강제 트리거
+      setTimeout(() => {
+        window.dispatchEvent(new Event('resize'));
+      }, 40);
+    }
+
+    // 간단한 Orbit-like 마우스/터치 회전 + 줌 컨트롤러 헬퍼 (외부 OrbitControls 의존 없이 완벽 작동)
+    function attachInteractiveCameraControls(containerEl, camera, targetGroup, options = {}) {
+      let isDragging = false;
+      let prevX = 0;
+      let prevY = 0;
+      let radius = options.radius || 7.2;
+      let theta = options.theta || 0.55;
+      let phi = options.phi || 1.15;
+
+      function updateCam() {
+        phi = Math.max(0.15, Math.min(Math.PI - 0.15, phi));
+        radius = Math.max(3.2, Math.min(16, radius));
+        camera.position.x = radius * Math.sin(phi) * Math.sin(theta);
+        camera.position.y = radius * Math.cos(phi);
+        camera.position.z = radius * Math.sin(phi) * Math.cos(theta);
+        camera.lookAt(0, 0, 0);
+      }
+      updateCam();
+
+      containerEl.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        containerEl.setPointerCapture(e.pointerId);
+      });
+
+      containerEl.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        theta -= dx * 0.0085;
+        phi -= dy * 0.0085;
+        updateCam();
+      });
+
+      containerEl.addEventListener('pointerup', (e) => {
+        isDragging = false;
+        try { containerEl.releasePointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      containerEl.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        radius += e.deltaY * 0.005;
+        updateCam();
+      }, { passive: false });
+
+      return {
+        reset: () => {
+          radius = options.radius || 7.2;
+          theta = options.theta || 0.55;
+          phi = options.phi || 1.15;
+          updateCam();
+        },
+        updateCam,
+      };
+    }
+
+    // =========================================================================
+    // 1. TAB 1: [Ch. 4] 군론 & 점군 3D 대칭·지표표·플로우차트 뷰어
+    // =========================================================================
+    const ATOM_STYLES = {
+      H:  { color: 0xf8fafc, r: 0.28 },
+      C:  { color: 0x475569, r: 0.42 },
+      N:  { color: 0x3b82f6, r: 0.44 },
+      O:  { color: 0xef4444, r: 0.44 },
+      F:  { color: 0x22c55e, r: 0.38 },
+      P:  { color: 0xf97316, r: 0.50 },
+      S:  { color: 0xeab308, r: 0.52 },
+      Cl: { color: 0x10b981, r: 0.44 },
+      B:  { color: 0xf472b6, r: 0.42 },
+      Fe: { color: 0xd97706, r: 0.55 },
+      Pt: { color: 0x94a3b8, r: 0.56 },
+      Xe: { color: 0x06b6d4, r: 0.56 },
+    };
+
+    // 12종 대표 분자 데이터 + 지표표 + 플로우차트 정답 경로
+    const MOLECULES_DB = {
+      H2O: {
+        id: 'H2O', name: 'H₂O (물)', pg: 'C₂v', order: 4,
+        elementsSummary: 'E, C₂(z), σᵥ(xz), σᵥ′(yz)',
+        note: '굽은형(104.5°) 분자로 z축을 따라 C₂ 주회전축이 존재하며, 분자 평면(yz)과 이등분면(xz) 두 개의 수직 거울면(σᵥ)이 있습니다. 반전 중심(i)과 수평 거울면(σh)은 없습니다.',
+        atoms: [
+          { el: 'O', label: 'O1', pos: [0, 0.35, 0] },
+          { el: 'H', label: 'H2', pos: [0, -0.55, 0.92] },
+          { el: 'H', label: 'H3', pos: [0, -0.55, -0.92] },
+        ],
+        bonds: [[0, 1], [0, 2]],
+        overlays: {
+          cn: [{ axis: [0, 1, 0], label: 'C₂(z)' }],
+          c2: [],
+          sigmav: [
+            { normal: [1, 0, 0], label: 'σᵥ(yz)' },
+            { normal: [0, 0, 1], label: 'σᵥ′(xz)' },
+          ],
+          sigmah: [],
+          inv: false,
+          sn: [],
+        },
+        ops: [
+          { id: 'E', label: 'E (항등)', type: 'rotate', axis: [0, 1, 0], angle: 0 },
+          { id: 'C2', label: 'C₂ (180° 회전)', type: 'rotate', axis: [0, 1, 0], angle: Math.PI },
+          { id: 'sv1', label: 'σᵥ(yz) 분자면 반사', type: 'reflect', normal: [1, 0, 0] },
+          { id: 'sv2', label: 'σᵥ′(xz) 수직면 반사', type: 'reflect', normal: [0, 0, 1] },
+        ],
+        charTable: {
+          headers: ['C₂v', 'E', 'C₂', 'σᵥ(xz)', 'σᵥ′(yz)', '선형·회전 (IR)', '이차·d-오비탈 (Raman)'],
+          rows: [
+            { irrep: 'A₁', vals: [1, 1, 1, 1], lin: 'z (IR)', quad: 'x², y², z² (Raman)', ir: true, raman: true },
+            { irrep: 'A₂', vals: [1, 1, -1, -1], lin: 'Rz', quad: 'xy (Raman)', ir: false, raman: true },
+            { irrep: 'B₁', vals: [1, -1, 1, -1], lin: 'x, Ry (IR)', quad: 'xz (Raman)', ir: true, raman: true },
+            { irrep: 'B₂', vals: [1, -1, -1, 1], lin: 'y, Rx (IR)', quad: 'yz (Raman)', ir: true, raman: true },
+          ],
+        },
+        quizAnswers: { linear: 'no', highSym: 'no', hasCn: 'yes', perpC2: 'no', sigmah: 'no', sigmav: 'yes' },
+      },
+      NH3: {
+        id: 'NH3', name: 'NH₃ (암모니아)', pg: 'C₃v', order: 6,
+        elementsSummary: 'E, 2C₃(z), 3σᵥ',
+        note: '삼각뿔형 분자로 비공유 전자쌍과 N 원자를 관통하는 C₃ 주회전축과 각 N-H 결합을 포함하는 3개의 수직 거울면(σᵥ)을 가집니다.',
+        atoms: [
+          { el: 'N', label: 'N1', pos: [0, 0.45, 0] },
+          { el: 'H', label: 'H2', pos: [1.05, -0.35, 0] },
+          { el: 'H', label: 'H3', pos: [-0.525, -0.35, 0.91] },
+          { el: 'H', label: 'H4', pos: [-0.525, -0.35, -0.91] },
+        ],
+        bonds: [[0, 1], [0, 2], [0, 3]],
+        overlays: {
+          cn: [{ axis: [0, 1, 0], label: 'C₃' }],
+          c2: [],
+          sigmav: [
+            { normal: [0, 0, 1], label: 'σᵥ1' },
+            { normal: [0.866, 0, 0.5], label: 'σᵥ2' },
+            { normal: [0.866, 0, -0.5], label: 'σᵥ3' },
+          ],
+          sigmah: [],
+          inv: false,
+          sn: [],
+        },
+        ops: [
+          { id: 'C3_1', label: 'C₃¹ (120° 회전)', type: 'rotate', axis: [0, 1, 0], angle: (2 * Math.PI) / 3 },
+          { id: 'C3_2', label: 'C₃² (240° 회전)', type: 'rotate', axis: [0, 1, 0], angle: (4 * Math.PI) / 3 },
+          { id: 'sv1', label: 'σᵥ (H2 포함 거울면)', type: 'reflect', normal: [0, 0, 1] },
+        ],
+        charTable: {
+          headers: ['C₃v', 'E', '2C₃', '3σᵥ', '선형·회전 (IR)', '이차·d-오비탈 (Raman)'],
+          rows: [
+            { irrep: 'A₁', vals: [1, 1, 1], lin: 'z (IR)', quad: 'x²+y², z² (Raman)', ir: true, raman: true },
+            { irrep: 'A₂', vals: [1, 1, -1], lin: 'Rz', quad: '-', ir: false, raman: false },
+            { irrep: 'E', vals: [2, -1, 0], lin: '(x, y), (Rx, Ry) (IR)', quad: '(x²-y², xy), (xz, yz) (Raman)', ir: true, raman: true },
+          ],
+        },
+        quizAnswers: { linear: 'no', highSym: 'no', hasCn: 'yes', perpC2: 'no', sigmah: 'no', sigmav: 'yes' },
+      },
+      BF3: {
+        id: 'BF3', name: 'BF₃ (삼플루오린화 붕소)', pg: 'D₃h', order: 12,
+        elementsSummary: 'E, 2C₃, 3C₂, σh, 2S₃, 3σᵥ',
+        note: '정삼각형 평면 분자로 C₃ 주축에 수직인 3개의 C₂ 축과 분자 평면 자체인 수평 거울면(σh)을 가지므로 D₃h 점군에 속합니다.',
+        atoms: [
+          { el: 'B', label: 'B1', pos: [0, 0, 0] },
+          { el: 'F', label: 'F2', pos: [1.35, 0, 0] },
+          { el: 'F', label: 'F3', pos: [-0.675, 0, 1.17] },
+          { el: 'F', label: 'F4', pos: [-0.675, 0, -1.17] },
+        ],
+        bonds: [[0, 1], [0, 2], [0, 3]],
+        overlays: {
+          cn: [{ axis: [0, 1, 0], label: 'C₃' }],
+          c2: [
+            { axis: [1, 0, 0], label: 'C₂' },
+            { axis: [-0.5, 0, 0.866], label: 'C₂′' },
+            { axis: [-0.5, 0, -0.866], label: 'C₂″' },
+          ],
+          sigmav: [{ normal: [0, 0, 1], label: 'σᵥ' }],
+          sigmah: [{ normal: [0, 1, 0], label: 'σh' }],
+          inv: false,
+          sn: [{ axis: [0, 1, 0], label: 'S₃' }],
+        },
+        ops: [
+          { id: 'C3', label: 'C₃ (120° 회전)', type: 'rotate', axis: [0, 1, 0], angle: (2 * Math.PI) / 3 },
+          { id: 'C2', label: 'C₂ (B-F2 축 회전)', type: 'rotate', axis: [1, 0, 0], angle: Math.PI },
+          { id: 'sh', label: 'σh (수평면 반사)', type: 'reflect', normal: [0, 1, 0] },
+          { id: 'S3', label: 'S₃ (120° 회전+σh)', type: 'improper', axis: [0, 1, 0], angle: (2 * Math.PI) / 3, normal: [0, 1, 0] },
+        ],
+        charTable: {
+          headers: ['D₃h', 'E', '2C₃', '3C₂', 'σh', '2S₃', '3σᵥ', '선형·회전 (IR)', '이차·d-오비탈 (Raman)'],
+          rows: [
+            { irrep: "A₁'", vals: [1, 1, 1, 1, 1, 1], lin: '-', quad: 'x²+y², z² (Raman)', ir: false, raman: true },
+            { irrep: "A₂'", vals: [1, 1, -1, 1, 1, -1], lin: 'Rz', quad: '-', ir: false, raman: false },
+            { irrep: "E'", vals: [2, -1, 0, 2, -1, 0], lin: '(x, y) (IR)', quad: '(x²-y², xy) (Raman)', ir: true, raman: true },
+            { irrep: "A₁''", vals: [1, 1, 1, -1, -1, -1], lin: '-', quad: '-', ir: false, raman: false },
+            { irrep: "A₂''", vals: [1, 1, -1, -1, -1, 1], lin: 'z (IR)', quad: '-', ir: true, raman: false },
+            { irrep: "E''", vals: [2, -1, 0, -2, 1, 0], lin: '(Rx, Ry)', quad: '(xz, yz) (Raman)', ir: false, raman: true },
+          ],
+        },
+        quizAnswers: { linear: 'no', highSym: 'no', hasCn: 'yes', perpC2: 'yes', sigmah: 'yes', sigmav: 'yes' },
+      },
+      PtCl4: {
+        id: 'PtCl4', name: '[PtCl₄]²⁻ (사각평면 착물)', pg: 'D₄h', order: 16,
+        elementsSummary: 'E, 2C₄, C₂, 2C₂′, 2C₂″, i, 2S₄, σh, 2σᵥ, 2σd',
+        note: '사각평면 배위착물의 전형적인 점군 D₄h입니다. 반전 중심(i)을 가지므로 상호 배제 원리가 엄격히 적용되어 IR 활성 모드(A₂u, Eu)와 Raman 활성 모드(A₁g, B₁g, B₂g, Eg)가 완전히 분리됩니다.',
+        atoms: [
+          { el: 'Pt', label: 'Pt1', pos: [0, 0, 0] },
+          { el: 'Cl', label: 'Cl2', pos: [1.4, 0, 0] },
+          { el: 'Cl', label: 'Cl3', pos: [0, 0, 1.4] },
+          { el: 'Cl', label: 'Cl4', pos: [-1.4, 0, 0] },
+          { el: 'Cl', label: 'Cl5', pos: [0, 0, -1.4] },
+        ],
+        bonds: [[0, 1], [0, 2], [0, 3], [0, 4]],
+        overlays: {
+          cn: [{ axis: [0, 1, 0], label: 'C₄' }],
+          c2: [
+            { axis: [1, 0, 0], label: 'C₂′' },
+            { axis: [0, 0, 1], label: 'C₂′' },
+            { axis: [0.707, 0, 0.707], label: 'C₂″' },
+          ],
+          sigmav: [
+            { normal: [0, 0, 1], label: 'σᵥ' },
+            { normal: [0.707, 0, -0.707], label: 'σd' },
+          ],
+          sigmah: [{ normal: [0, 1, 0], label: 'σh' }],
+          inv: true,
+          sn: [{ axis: [0, 1, 0], label: 'S₄' }],
+        },
+        ops: [
+          { id: 'C4', label: 'C₄ (90° 회전)', type: 'rotate', axis: [0, 1, 0], angle: Math.PI / 2 },
+          { id: 'i', label: 'i (반전 조작)', type: 'invert' },
+          { id: 'sh', label: 'σh (수평면 반사)', type: 'reflect', normal: [0, 1, 0] },
+          { id: 'sd', label: 'σd (이면각 반사)', type: 'reflect', normal: [0.707, 0, -0.707] },
+        ],
+        charTable: {
+          headers: ['D₄h', 'E', '2C₄', 'C₂', '2C₂′', '2C₂″', 'i', '2S₄', 'σh', '2σᵥ', '2σd', 'IR / Raman'],
+          rows: [
+            { irrep: 'A₁g', vals: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], lin: '-', quad: 'x²+y², z² (Raman)', ir: false, raman: true },
+            { irrep: 'B₁g', vals: [1, -1, 1, 1, -1, 1, -1, 1, 1, -1], lin: '-', quad: 'x²-y² (Raman)', ir: false, raman: true },
+            { irrep: 'B₂g', vals: [1, -1, 1, -1, 1, 1, -1, 1, -1, 1], lin: '-', quad: 'xy (Raman)', ir: false, raman: true },
+            { irrep: 'Eg', vals: [2, 0, -2, 0, 0, 2, 0, -2, 0, 0], lin: '(Rx, Ry)', quad: '(xz, yz) (Raman)', ir: false, raman: true },
+            { irrep: 'A₂u', vals: [1, 1, 1, -1, -1, -1, -1, -1, 1, 1], lin: 'z (IR)', quad: '-', ir: true, raman: false },
+            { irrep: 'Eu', vals: [2, 0, -2, 0, 0, -2, 0, 2, 0, 0], lin: '(x, y) (IR)', quad: '-', ir: true, raman: false },
+          ],
+        },
+        quizAnswers: { linear: 'no', highSym: 'no', hasCn: 'yes', perpC2: 'yes', sigmah: 'yes', sigmav: 'yes' },
+      },
+      H2O2: {
+        id: 'H2O2', name: 'H₂O₂ (과산화수소 비틀림형)', pg: 'C₂', order: 2,
+        elementsSummary: 'E, C₂',
+        note: '고체/기체 상태에서 이면각(~111.5°)을 이루는 비틀림(Gauche) 구조로, O-O 결합 중앙을 지나는 단 하나의 C₂ 회전축만 가지며 거울면이나 반전 중심이 없어 카이랄성(Chirality)을 가집니다.',
+        atoms: [
+          { el: 'O', label: 'O1', pos: [-0.65, 0, 0] },
+          { el: 'O', label: 'O2', pos: [0.65, 0, 0] },
+          { el: 'H', label: 'H3', pos: [-0.95, 0.72, 0.55] },
+          { el: 'H', label: 'H4', pos: [0.95, -0.72, 0.55] },
+        ],
+        bonds: [[0, 1], [0, 2], [1, 3]],
+        overlays: {
+          cn: [{ axis: [0, 0, 1], label: 'C₂' }],
+          c2: [],
+          sigmav: [],
+          sigmah: [],
+          inv: false,
+          sn: [],
+        },
+        ops: [
+          { id: 'E', label: 'E (항등)', type: 'rotate', axis: [0, 0, 1], angle: 0 },
+          { id: 'C2', label: 'C₂ (180° 회전)', type: 'rotate', axis: [0, 0, 1], angle: Math.PI },
+        ],
+        charTable: {
+          headers: ['C₂', 'E', 'C₂', '선형·회전 (IR)', '이차·d-오비탈 (Raman)'],
+          rows: [
+            { irrep: 'A', vals: [1, 1], lin: 'z, Rz (IR)', quad: 'x², y², z², xy (Raman)', ir: true, raman: true },
+            { irrep: 'B', vals: [1, -1], lin: 'x, y, Rx, Ry (IR)', quad: 'yz, xz (Raman)', ir: true, raman: true },
+          ],
+        },
+        quizAnswers: { linear: 'no', highSym: 'no', hasCn: 'yes', perpC2: 'no', sigmah: 'no', sigmav: 'no' },
+      },
+      CH4: {
+        id: 'CH4', name: 'CH₄ (메테인)', pg: 'Td', order: 24,
+        elementsSummary: 'E, 8C₃, 3C₂, 6S₄, 6σd',
+        note: '정사면체 고대칭(High-symmetry) 분자로 4개의 C₃ 축, 3개의 C₂ 축, 3개의 S₄ 축, 6개의 이면각 거울면(σd)을 가지지만 반전 중심(i)은 존재하지 않습니다.',
+        atoms: [
+          { el: 'C', label: 'C1', pos: [0, 0, 0] },
+          { el: 'H', label: 'H2', pos: [0.85, 0.85, 0.85] },
+          { el: 'H', label: 'H3', pos: [-0.85, -0.85, 0.85] },
+          { el: 'H', label: 'H4', pos: [-0.85, 0.85, -0.85] },
+          { el: 'H', label: 'H5', pos: [0.85, -0.85, -0.85] },
+        ],
+        bonds: [[0, 1], [0, 2], [0, 3], [0, 4]],
+        overlays: {
+          cn: [{ axis: [0.577, 0.577, 0.577], label: 'C₃' }],
+          c2: [{ axis: [0, 1, 0], label: 'C₂' }],
+          sigmav: [{ normal: [0.707, -0.707, 0], label: 'σd' }],
+          sigmah: [],
+          inv: false,
+          sn: [{ axis: [0, 1, 0], label: 'S₄' }],
+        },
+        ops: [
+          { id: 'C3', label: 'C₃ (C-H2 축 120°)', type: 'rotate', axis: [0.577, 0.577, 0.577], angle: (2 * Math.PI) / 3 },
+          { id: 'S4', label: 'S₄ (y축 90°+반사)', type: 'improper', axis: [0, 1, 0], angle: Math.PI / 2, normal: [0, 1, 0] },
+          { id: 'sd', label: 'σd (이면각 거울면)', type: 'reflect', normal: [0.707, -0.707, 0] },
+        ],
+        charTable: {
+          headers: ['Td', 'E', '8C₃', '3C₂', '6S₄', '6σd', '선형·회전 (IR)', '이차·d-오비탈 (Raman)'],
+          rows: [
+            { irrep: 'A₁', vals: [1, 1, 1, 1, 1], lin: '-', quad: 'x²+y²+z² (Raman)', ir: false, raman: true },
+            { irrep: 'A₂', vals: [1, 1, 1, -1, -1], lin: '-', quad: '-', ir: false, raman: false },
+            { irrep: 'E', vals: [2, -1, 2, 0, 0], lin: '-', quad: '(2z²-x²-y², x²-y²) [e] (Raman)', ir: false, raman: true },
+            { irrep: 'T₁', vals: [3, 0, -1, 1, -1], lin: '(Rx, Ry, Rz)', quad: '-', ir: false, raman: false },
+            { irrep: 'T₂', vals: [3, 0, -1, -1, 1], lin: '(x, y, z) (IR)', quad: '(xy, xz, yz) [t₂] (Raman)', ir: true, raman: true },
+          ],
+        },
+        quizAnswers: { linear: 'no', highSym: 'yes', hasCn: 'yes', perpC2: 'yes', sigmah: 'no', sigmav: 'yes' },
+      },
+      SF6: {
+        id: 'SF6', name: 'SF₆ (육플루오린화 황)', pg: 'Oₕ', order: 48,
+        elementsSummary: 'E, 8C₃, 6C₂, 6C₄, 3C₂(=C₄²), i, 6S₄, 8S₆, 3σh, 6σd',
+        note: '정팔면체(Octahedral) 고대칭 점군으로 48개의 대칭 조작과 반전 중심(i)을 가집니다. d-오비탈은 eg(dz², dx²-y²)와 t₂g(dxy, dxz, dyz)로 갈라집니다.',
+        atoms: [
+          { el: 'S', label: 'S1', pos: [0, 0, 0] },
+          { el: 'F', label: 'F2', pos: [0, 1.35, 0] },
+          { el: 'F', label: 'F3', pos: [0, -1.35, 0] },
+          { el: 'F', label: 'F4', pos: [1.35, 0, 0] },
+          { el: 'F', label: 'F5', pos: [-1.35, 0, 0] },
+          { el: 'F', label: 'F6', pos: [0, 0, 1.35] },
+          { el: 'F', label: 'F7', pos: [0, 0, -1.35] },
+        ],
+        bonds: [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6]],
+        overlays: {
+          cn: [{ axis: [0, 1, 0], label: 'C₄' }],
+          c2: [{ axis: [0.707, 0, 0.707], label: 'C₂' }],
+          sigmav: [{ normal: [0.707, 0, -0.707], label: 'σd' }],
+          sigmah: [{ normal: [0, 1, 0], label: 'σh' }],
+          inv: true,
+          sn: [{ axis: [0.577, 0.577, 0.577], label: 'S₆' }],
+        },
+        ops: [
+          { id: 'C4', label: 'C₄ (90° 회전)', type: 'rotate', axis: [0, 1, 0], angle: Math.PI / 2 },
+          { id: 'C3', label: 'C₃ (면 중심축 120°)', type: 'rotate', axis: [0.577, 0.577, 0.577], angle: (2 * Math.PI) / 3 },
+          { id: 'i', label: 'i (반전 중심)', type: 'invert' },
+          { id: 'sh', label: 'σh (적도면 반사)', type: 'reflect', normal: [0, 1, 0] },
+        ],
+        charTable: {
+          headers: ['Oₕ', 'E', '8C₃', '6C₂', '6C₄', '3C₂', 'i', '6S₄', '8S₆', '3σh', '6σd', 'IR / Raman'],
+          rows: [
+            { irrep: 'A₁g', vals: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], lin: '-', quad: 'x²+y²+z² (Raman)', ir: false, raman: true },
+            { irrep: 'Eg', vals: [2, -1, 0, 0, 2, 2, 0, -1, 2, 0], lin: '-', quad: '(2z²-x²-y², x²-y²) [eg] (Raman)', ir: false, raman: true },
+            { irrep: 'T₂g', vals: [3, 0, 1, -1, -1, 3, -1, 0, -1, 1], lin: '-', quad: '(xz, yz, xy) [t₂g] (Raman)', ir: false, raman: true },
+            { irrep: 'T₁u', vals: [3, 0, -1, 1, -1, -3, -1, 0, 1, 1], lin: '(x, y, z) (IR)', quad: '-', ir: true, raman: false },
+          ],
+        },
+        quizAnswers: { linear: 'no', highSym: 'yes', hasCn: 'yes', perpC2: 'yes', sigmah: 'yes', sigmav: 'yes' },
+      },
+      Ferrocene_D5d: {
+        id: 'Ferrocene_D5d', name: '엇갈린 페로센 (Staggered FeCp₂)', pg: 'D₅d', order: 20,
+        elementsSummary: 'E, 2C₅, 2C₅², 5C₂, i, 2S₁₀³, 2S₁₀, 5σd',
+        note: '두 개의 사이클로펜타다이에닐(Cp) 고리가 36° 엇갈려 배위된 고체 상태 페로센으로, 철(Fe) 원자에 반전 중심(i)과 S₁₀ 반사회전축이 존재합니다.',
+        atoms: (() => {
+          const arr = [{ el: 'Fe', label: 'Fe1', pos: [0, 0, 0] }];
+          for (let k = 0; k < 5; k++) {
+            const a1 = (k * 2 * Math.PI) / 5;
+            arr.push({ el: 'C', label: `C${k + 2}`, pos: [1.05 * Math.cos(a1), 1.15, 1.05 * Math.sin(a1)] });
+          }
+          for (let k = 0; k < 5; k++) {
+            const a2 = (k * 2 * Math.PI) / 5 + Math.PI / 5;
+            arr.push({ el: 'C', label: `C${k + 7}`, pos: [1.05 * Math.cos(a2), -1.15, 1.05 * Math.sin(a2)] });
+          }
+          return arr;
+        })(),
+        bonds: [[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[0,8],[0,9],[0,10],[1,2],[2,3],[3,4],[4,5],[5,1],[6,7],[7,8],[8,9],[9,10],[10,6]],
+        overlays: {
+          cn: [{ axis: [0, 1, 0], label: 'C₅' }],
+          c2: [{ axis: [0.951, 0, 0.309], label: 'C₂' }],
+          sigmav: [{ normal: [0, 0, 1], label: 'σd' }],
+          sigmah: [],
+          inv: true,
+          sn: [{ axis: [0, 1, 0], label: 'S₁₀' }],
+        },
+        ops: [
+          { id: 'C5', label: 'C₅ (72° 회전)', type: 'rotate', axis: [0, 1, 0], angle: (2 * Math.PI) / 5 },
+          { id: 'i', label: 'i (반전 중심)', type: 'invert' },
+          { id: 'S10', label: 'S₁₀ (36° 회전+반사)', type: 'improper', axis: [0, 1, 0], angle: Math.PI / 5, normal: [0, 1, 0] },
+        ],
+        charTable: {
+          headers: ['D₅d', 'E', '2C₅', '2C₅²', '5C₂', 'i', '2S₁₀³', '2S₁₀', '5σd', 'IR / Raman'],
+          rows: [
+            { irrep: 'A₁g', vals: [1, 1, 1, 1, 1, 1, 1, 1], lin: '-', quad: 'x²+y², z² (Raman)', ir: false, raman: true },
+            { irrep: 'A₂u', vals: [1, 1, 1, -1, -1, -1, -1, 1], lin: 'z (IR)', quad: '-', ir: true, raman: false },
+            { irrep: 'E₁g', vals: [2, 0.618, -1.618, 0, 2, 0.618, -1.618, 0], lin: '(Rx, Ry)', quad: '(xz, yz) (Raman)', ir: false, raman: true },
+            { irrep: 'E₁u', vals: [2, 0.618, -1.618, 0, -2, -0.618, 1.618, 0], lin: '(x, y) (IR)', quad: '-', ir: true, raman: false },
+            { irrep: 'E₂g', vals: [2, -1.618, 0.618, 0, 2, -1.618, 0.618, 0], lin: '-', quad: '(x²-y², xy) (Raman)', ir: false, raman: true },
+          ],
+        },
+        quizAnswers: { linear: 'no', highSym: 'no', hasCn: 'yes', perpC2: 'yes', sigmah: 'no', sigmav: 'yes' },
+      },
+      Ferrocene_D5h: {
+        id: 'Ferrocene_D5h', name: '가리운 페로센 (Eclipsed FeCp₂)', pg: 'D₅h', order: 20,
+        elementsSummary: 'E, 2C₅, 2C₅², 5C₂, σh, 2S₅, 2S₅², 5σᵥ',
+        note: '기체 상태 페로센에서 선호되는 가리운(Eclipsed) 구조로, Fe 원자를 지나는 수평 거울면(σh)이 존재하지만 반전 중심(i)은 없습니다.',
+        atoms: (() => {
+          const arr = [{ el: 'Fe', label: 'Fe1', pos: [0, 0, 0] }];
+          for (let k = 0; k < 5; k++) {
+            const a1 = (k * 2 * Math.PI) / 5;
+            arr.push({ el: 'C', label: `C${k + 2}`, pos: [1.05 * Math.cos(a1), 1.15, 1.05 * Math.sin(a1)] });
+          }
+          for (let k = 0; k < 5; k++) {
+            const a2 = (k * 2 * Math.PI) / 5;
+            arr.push({ el: 'C', label: `C${k + 7}`, pos: [1.05 * Math.cos(a2), -1.15, 1.05 * Math.sin(a2)] });
+          }
+          return arr;
+        })(),
+        bonds: [[0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[0,8],[0,9],[0,10],[1,2],[2,3],[3,4],[4,5],[5,1],[6,7],[7,8],[8,9],[9,10],[10,6]],
+        overlays: {
+          cn: [{ axis: [0, 1, 0], label: 'C₅' }],
+          c2: [{ axis: [1, 0, 0], label: 'C₂' }],
+          sigmav: [{ normal: [0, 0, 1], label: 'σᵥ' }],
+          sigmah: [{ normal: [0, 1, 0], label: 'σh' }],
+          inv: false,
+          sn: [{ axis: [0, 1, 0], label: 'S₅' }],
+        },
+        ops: [
+          { id: 'C5', label: 'C₅ (72° 회전)', type: 'rotate', axis: [0, 1, 0], angle: (2 * Math.PI) / 5 },
+          { id: 'sh', label: 'σh (수평면 반사)', type: 'reflect', normal: [0, 1, 0] },
+          { id: 'sv', label: 'σᵥ (수직면 반사)', type: 'reflect', normal: [0, 0, 1] },
+        ],
+        charTable: {
+          headers: ['D₅h', 'E', '2C₅', '2C₅²', '5C₂', 'σh', '2S₅', '2S₅²', '5σᵥ', 'IR / Raman'],
+          rows: [
+            { irrep: "A₁'", vals: [1, 1, 1, 1, 1, 1, 1, 1], lin: '-', quad: 'x²+y², z² (Raman)', ir: false, raman: true },
+            { irrep: "A₂''", vals: [1, 1, 1, -1, -1, -1, -1, 1], lin: 'z (IR)', quad: '-', ir: true, raman: false },
+            { irrep: "E₁'", vals: [2, 0.618, -1.618, 0, 2, 0.618, -1.618, 0], lin: '(x, y) (IR)', quad: '-', ir: true, raman: false },
+            { irrep: "E₁''", vals: [2, 0.618, -1.618, 0, -2, -0.618, 1.618, 0], lin: '(Rx, Ry)', quad: '(xz, yz) (Raman)', ir: false, raman: true },
+            { irrep: "E₂'", vals: [2, -1.618, 0.618, 0, 2, -1.618, 0.618, 0], lin: '-', quad: '(x²-y², xy) (Raman)', ir: false, raman: true },
+          ],
+        },
+        quizAnswers: { linear: 'no', highSym: 'no', hasCn: 'yes', perpC2: 'yes', sigmah: 'yes', sigmav: 'yes' },
+      },
+      Allene: {
+        id: 'Allene', name: '알렌 (H₂C=C=CH₂)', pg: 'D₂d', order: 8,
+        elementsSummary: 'E, 2S₄, C₂, 2C₂′, 2σd',
+        note: '양쪽 말단의 CH₂ 평면이 서로 90° 직교하는 누적 다이엔으로, C=C=C 축을 따라 S₄ 반사회전축과 C₂ 축이 존재하며 두 이면각 거울면(σd)을 가집니다.',
+        atoms: [
+          { el: 'C', label: 'C1', pos: [0, 0, 0] },
+          { el: 'C', label: 'C2', pos: [0, 1.15, 0] },
+          { el: 'C', label: 'C3', pos: [0, -1.15, 0] },
+          { el: 'H', label: 'H4', pos: [0.85, 1.72, 0] },
+          { el: 'H', label: 'H5', pos: [-0.85, 1.72, 0] },
+          { el: 'H', label: 'H6', pos: [0, -1.72, 0.85] },
+          { el: 'H', label: 'H7', pos: [0, -1.72, -0.85] },
+        ],
+        bonds: [[0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [2, 6]],
+        overlays: {
+          cn: [{ axis: [0, 1, 0], label: 'C₂(z)' }],
+          c2: [
+            { axis: [0.707, 0, 0.707], label: 'C₂′' },
+            { axis: [0.707, 0, -0.707], label: 'C₂′' },
+          ],
+          sigmav: [
+            { normal: [1, 0, 0], label: 'σd1' },
+            { normal: [0, 0, 1], label: 'σd2' },
+          ],
+          sigmah: [],
+          inv: false,
+          sn: [{ axis: [0, 1, 0], label: 'S₄' }],
+        },
+        ops: [
+          { id: 'S4', label: 'S₄ (90° 회전+수평반사)', type: 'improper', axis: [0, 1, 0], angle: Math.PI / 2, normal: [0, 1, 0] },
+          { id: 'C2z', label: 'C₂(z) (180° 회전)', type: 'rotate', axis: [0, 1, 0], angle: Math.PI },
+          { id: 'sd1', label: 'σd (거울면 반사)', type: 'reflect', normal: [1, 0, 0] },
+        ],
+        charTable: {
+          headers: ['D₂d', 'E', '2S₄', 'C₂', '2C₂′', '2σd', '선형·회전 (IR)', '이차·d-오비탈 (Raman)'],
+          rows: [
+            { irrep: 'A₁', vals: [1, 1, 1, 1, 1], lin: '-', quad: 'x²+y², z² (Raman)', ir: false, raman: true },
+            { irrep: 'A₂', vals: [1, 1, 1, -1, -1], lin: 'Rz', quad: '-', ir: false, raman: false },
+            { irrep: 'B₁', vals: [1, -1, 1, 1, -1], lin: '-', quad: 'x²-y² (Raman)', ir: false, raman: true },
+            { irrep: 'B₂', vals: [1, -1, 1, -1, 1], lin: 'z (IR)', quad: 'xy (Raman)', ir: true, raman: true },
+            { irrep: 'E', vals: [2, 0, -2, 0, 0], lin: '(x, y), (Rx, Ry) (IR)', quad: '(xz, yz) (Raman)', ir: true, raman: true },
+          ],
+        },
+        quizAnswers: { linear: 'no', highSym: 'no', hasCn: 'yes', perpC2: 'yes', sigmah: 'no', sigmav: 'yes' },
+      },
+      PCl5: {
+        id: 'PCl5', name: 'PCl₅ (오염화 인)', pg: 'D₃h', order: 12,
+        elementsSummary: 'E, 2C₃, 3C₂, σh, 2S₃, 3σᵥ',
+        note: '삼각쌍뿔(Trigonal Bipyramidal) 구조로 축 방향(Axial) Cl 두 개를 잇는 C₃ 주축, 적도면(Equatorial)의 3개 C₂ 축과 σh 거울면을 갖는 D₃h 점군입니다.',
+        atoms: [
+          { el: 'P', label: 'P1', pos: [0, 0, 0] },
+          { el: 'Cl', label: 'Cl2(ax)', pos: [0, 1.45, 0] },
+          { el: 'Cl', label: 'Cl3(ax)', pos: [0, -1.45, 0] },
+          { el: 'Cl', label: 'Cl4(eq)', pos: [1.35, 0, 0] },
+          { el: 'Cl', label: 'Cl5(eq)', pos: [-0.675, 0, 1.17] },
+          { el: 'Cl', label: 'Cl6(eq)', pos: [-0.675, 0, -1.17] },
+        ],
+        bonds: [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5]],
+        overlays: {
+          cn: [{ axis: [0, 1, 0], label: 'C₃' }],
+          c2: [{ axis: [1, 0, 0], label: 'C₂' }],
+          sigmav: [{ normal: [0, 0, 1], label: 'σᵥ' }],
+          sigmah: [{ normal: [0, 1, 0], label: 'σh' }],
+          inv: false,
+          sn: [{ axis: [0, 1, 0], label: 'S₃' }],
+        },
+        ops: [
+          { id: 'C3', label: 'C₃ (120° 회전)', type: 'rotate', axis: [0, 1, 0], angle: (2 * Math.PI) / 3 },
+          { id: 'C2', label: 'C₂ (적도 P-Cl 축)', type: 'rotate', axis: [1, 0, 0], angle: Math.PI },
+          { id: 'sh', label: 'σh (적도 거울면)', type: 'reflect', normal: [0, 1, 0] },
+        ],
+        charTable: {
+          headers: ['D₃h', 'E', '2C₃', '3C₂', 'σh', '2S₃', '3σᵥ', '선형·회전 (IR)', '이차·d-오비탈 (Raman)'],
+          rows: [
+            { irrep: "A₁'", vals: [1, 1, 1, 1, 1, 1], lin: '-', quad: 'x²+y², z² (Raman)', ir: false, raman: true },
+            { irrep: "E'", vals: [2, -1, 0, 2, -1, 0], lin: '(x, y) (IR)', quad: '(x²-y², xy) (Raman)', ir: true, raman: true },
+            { irrep: "A₂''", vals: [1, 1, -1, -1, -1, 1], lin: 'z (IR)', quad: '-', ir: true, raman: false },
+            { irrep: "E''", vals: [2, -1, 0, -2, 1, 0], lin: '(Rx, Ry)', quad: '(xz, yz) (Raman)', ir: false, raman: true },
+          ],
+        },
+        quizAnswers: { linear: 'no', highSym: 'no', hasCn: 'yes', perpC2: 'yes', sigmah: 'yes', sigmav: 'yes' },
+      },
+      XeF4: {
+        id: 'XeF4', name: 'XeF₄ (사플루오린화 제논)', pg: 'D₄h', order: 16,
+        elementsSummary: 'E, 2C₄, C₂, 2C₂′, 2C₂″, i, 2S₄, σh, 2σᵥ, 2σd',
+        note: '위·아래 비공유 전자쌍 2개(AX₄E₂)로 인해 사각평면 구조를 가지며 [PtCl₄]²⁻와 동일한 D₄h 점군에 속합니다. XeF₄의 IR/Raman 스펙트럼 상호 배제성은 사각평면 구조의 결정적 증거입니다.',
+        atoms: [
+          { el: 'Xe', label: 'Xe1', pos: [0, 0, 0] },
+          { el: 'F', label: 'F2', pos: [1.35, 0, 0] },
+          { el: 'F', label: 'F3', pos: [0, 0, 1.35] },
+          { el: 'F', label: 'F4', pos: [-1.35, 0, 0] },
+          { el: 'F', label: 'F5', pos: [0, 0, -1.35] },
+        ],
+        bonds: [[0, 1], [0, 2], [0, 3], [0, 4]],
+        overlays: {
+          cn: [{ axis: [0, 1, 0], label: 'C₄' }],
+          c2: [{ axis: [1, 0, 0], label: 'C₂′' }],
+          sigmav: [{ normal: [0, 0, 1], label: 'σᵥ' }],
+          sigmah: [{ normal: [0, 1, 0], label: 'σh' }],
+          inv: true,
+          sn: [{ axis: [0, 1, 0], label: 'S₄' }],
+        },
+        ops: [
+          { id: 'C4', label: 'C₄ (90° 회전)', type: 'rotate', axis: [0, 1, 0], angle: Math.PI / 2 },
+          { id: 'i', label: 'i (반전 조작)', type: 'invert' },
+          { id: 'sh', label: 'σh (수평면 반사)', type: 'reflect', normal: [0, 1, 0] },
+        ],
+        charTable: {
+          headers: ['D₄h', 'E', '2C₄', 'C₂', '2C₂′', '2C₂″', 'i', '2S₄', 'σh', '2σᵥ', '2σd', 'IR / Raman'],
+          rows: [
+            { irrep: 'A₁g', vals: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], lin: '-', quad: 'x²+y², z² (Raman)', ir: false, raman: true },
+            { irrep: 'B₁g', vals: [1, -1, 1, 1, -1, 1, -1, 1, 1, -1], lin: '-', quad: 'x²-y² (Raman)', ir: false, raman: true },
+            { irrep: 'B₂g', vals: [1, -1, 1, -1, 1, 1, -1, 1, -1, 1], lin: '-', quad: 'xy (Raman)', ir: false, raman: true },
+            { irrep: 'A₂u', vals: [1, 1, 1, -1, -1, -1, -1, -1, 1, 1], lin: 'z (IR)', quad: '-', ir: true, raman: false },
+            { irrep: 'Eu', vals: [2, 0, -2, 0, 0, -2, 0, 2, 0, 0], lin: '(x, y) (IR)', quad: '-', ir: true, raman: false },
+          ],
+        },
+        quizAnswers: { linear: 'no', highSym: 'no', hasCn: 'yes', perpC2: 'yes', sigmah: 'yes', sigmav: 'yes' },
+      },
+    };
+
+    let currentMolKey = 'H2O';
+    let symOverlayFlags = { cn: true, c2: true, sigmav: true, sigmah: true, inv: true, sn: false };
+    let symScene, symCamera, symRenderer, symMolGroup, symGhostGroup, symOverlayGroup;
+    let symAtomMeshes = [];
+    let symInitialPositions = [];
+    let symCurrentPositions = [];
+    let symAnimState = null;
+
+    function initSymmetry3D() {
+      const container = document.getElementById('symCanvasWrap');
+      symScene = new THREE.Scene();
+      symScene.background = new THREE.Color(0x0f172a);
+
+      symCamera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+      symRenderer = new THREE.WebGLRenderer({ antialias: true });
+      symRenderer.setSize(container.clientWidth, container.clientHeight);
+      symRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(symRenderer.domElement);
+
+      // 조명
+      symScene.add(new THREE.AmbientLight(0xffffff, 0.65));
+      const dir1 = new THREE.DirectionalLight(0xffffff, 0.85);
+      dir1.position.set(5, 8, 6);
+      symScene.add(dir1);
+      const dir2 = new THREE.DirectionalLight(0x93c5fd, 0.45);
+      dir2.position.set(-5, -4, -6);
+      symScene.add(dir2);
+
+      symMolGroup = new THREE.Group();
+      symGhostGroup = new THREE.Group();
+      symOverlayGroup = new THREE.Group();
+      symScene.add(symGhostGroup, symMolGroup, symOverlayGroup);
+
+      attachInteractiveCameraControls(container, symCamera, symMolGroup, { radius: 6.2 });
+
+      window.addEventListener('resize', () => {
+        if (!container.clientWidth || !container.clientHeight) return;
+        symCamera.aspect = container.clientWidth / container.clientHeight;
+        symCamera.updateProjectionMatrix();
+        symRenderer.setSize(container.clientWidth, container.clientHeight);
+      });
+
+      renderMoleculePresetBar();
+      loadMolecule(currentMolKey);
+      animateSymmetryLoop();
+    }
+
+    function renderMoleculePresetBar() {
+      const bar = document.getElementById('moleculePresetBar');
+      bar.innerHTML = Object.values(MOLECULES_DB)
+        .map(
+          (m) => `
+          <button onclick="loadMolecule('${m.id}')" id="molbtn-${m.id}"
+            class="mol-preset-btn px-2.5 py-2 rounded-xl border text-left transition flex items-center justify-between gap-1 ${
+              m.id === currentMolKey
+                ? 'bg-indigo-600 text-white border-indigo-500 shadow-sm'
+                : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-indigo-400'
+            }">
+            <span class="text-xs font-semibold truncate">${m.name.split(' ')[0]}</span>
+            <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded ${
+              m.id === currentMolKey ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400'
+            }">${m.pg}</span>
+          </button>`
+        )
+        .join('');
+    }
+
+    function createCylinderBetween(p1, p2, radius, color, opacity = 1) {
+      const dir = new THREE.Vector3().subVectors(p2, p1);
+      const len = dir.length();
+      const geom = new THREE.CylinderGeometry(radius, radius, len, 16);
+      const mat = new THREE.MeshPhongMaterial({
+        color,
+        transparent: opacity < 1,
+        opacity,
+      });
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.position.copy(p1).add(p2).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      return mesh;
+    }
+
+    function loadMolecule(key) {
+      currentMolKey = key;
+      symAnimState = null;
+      document.getElementById('symAnimBanner').classList.add('hidden');
+      renderMoleculePresetBar();
+
+      const mol = MOLECULES_DB[key];
+      document.getElementById('activeMolTitle').textContent = mol.name;
+      document.getElementById('activeMolPG').textContent = mol.pg;
+      document.getElementById('activeMolOrder').textContent = `군 위수 h = ${mol.order}`;
+      document.getElementById('molStructuralNote').textContent = mol.note;
+
+      // 3D 그룹 초기화
+      while (symMolGroup.children.length) symMolGroup.remove(symMolGroup.children[0]);
+      while (symGhostGroup.children.length) symGhostGroup.remove(symGhostGroup.children[0]);
+
+      symAtomMeshes = [];
+      symInitialPositions = mol.atoms.map((a) => new THREE.Vector3(...a.pos));
+      symCurrentPositions = mol.atoms.map((a) => new THREE.Vector3(...a.pos));
+
+      // 원자 & 고스트 잔상 생성
+      mol.atoms.forEach((a, idx) => {
+        const st = ATOM_STYLES[a.el] || { color: 0xcbd5e1, r: 0.4 };
+        const sphere = new THREE.Mesh(
+          new THREE.SphereGeometry(st.r, 28, 28),
+          new THREE.MeshPhongMaterial({ color: st.color, shininess: 70 })
+        );
+        sphere.position.copy(symCurrentPositions[idx]);
+        symMolGroup.add(sphere);
+        symAtomMeshes.push(sphere);
+
+        // 고스트 잔상
+        const ghost = new THREE.Mesh(
+          new THREE.SphereGeometry(st.r * 1.04, 20, 20),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true, transparent: true, opacity: 0.25 })
+        );
+        ghost.position.copy(symInitialPositions[idx]);
+        symGhostGroup.add(ghost);
+      });
+
+      rebuildBonds();
+      buildSymmetryOverlays();
+      renderSymmetryOpButtons();
+      renderCharacterTableAndSelection(mol);
+      updateSymVisuals();
+
+      document.getElementById('symPermutationLog').innerHTML =
+        `<span class="text-indigo-500 font-bold">[초기 상태]</span> ${mol.name} (${mol.pg}) 로드 완료. 각 원자의 초기 좌표가 하늘색 와이어프레임 고스트로 고정되었습니다.`;
+
+      // 퀴즈 모드 활성화 시 퀴즈 리셋
+      if (!document.getElementById('symQuizPanel').classList.contains('hidden')) {
+        startSymmetryQuiz();
+      }
+    }
+
+    function rebuildBonds() {
+      // 기존 결합 실린더 제거 (atoms 개수 이후 자식들)
+      const mol = MOLECULES_DB[currentMolKey];
+      while (symMolGroup.children.length > symAtomMeshes.length) {
+        symMolGroup.remove(symMolGroup.children[symMolGroup.children.length - 1]);
+      }
+      mol.bonds.forEach(([i, j]) => {
+        const cyl = createCylinderBetween(symCurrentPositions[i], symCurrentPositions[j], 0.085, 0x94a3b8);
+        symMolGroup.add(cyl);
+      });
+    }
+
+    function buildSymmetryOverlays() {
+      while (symOverlayGroup.children.length) symOverlayGroup.remove(symOverlayGroup.children[0]);
+      const mol = MOLECULES_DB[currentMolKey];
+
+      // 1. 주회전축 Cn
+      if (symOverlayFlags.cn && mol.overlays.cn) {
+        mol.overlays.cn.forEach((item) => {
+          const dir = new THREE.Vector3(...item.axis).normalize();
+          const p1 = dir.clone().multiplyScalar(-2.4);
+          const p2 = dir.clone().multiplyScalar(2.4);
+          symOverlayGroup.add(createCylinderBetween(p1, p2, 0.035, 0x06b6d4, 0.9));
+          const cone = new THREE.Mesh(
+            new THREE.ConeGeometry(0.12, 0.3, 16),
+            new THREE.MeshBasicMaterial({ color: 0x06b6d4 })
+          );
+          cone.position.copy(p2);
+          cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+          symOverlayGroup.add(cone);
+        });
+      }
+
+      // 2. 수직 C2 축
+      if (symOverlayFlags.c2 && mol.overlays.c2) {
+        mol.overlays.c2.forEach((item) => {
+          const dir = new THREE.Vector3(...item.axis).normalize();
+          symOverlayGroup.add(
+            createCylinderBetween(dir.clone().multiplyScalar(-2.1), dir.clone().multiplyScalar(2.1), 0.025, 0x14b8a6, 0.75)
+          );
+        });
+      }
+
+      // 3. 수직/이면각 거울면 (σv / σd)
+      if (symOverlayFlags.sigmav && mol.overlays.sigmav) {
+        mol.overlays.sigmav.forEach((item) => {
+          const plane = new THREE.Mesh(
+            new THREE.PlaneGeometry(3.8, 3.8),
+            new THREE.MeshBasicMaterial({ color: 0x6366f1, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })
+          );
+          plane.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...item.normal).normalize());
+          symOverlayGroup.add(plane);
+        });
+      }
+
+      // 4. 수평 거울면 (σh)
+      if (symOverlayFlags.sigmah && mol.overlays.sigmah) {
+        mol.overlays.sigmah.forEach((item) => {
+          const plane = new THREE.Mesh(
+            new THREE.PlaneGeometry(4.0, 4.0),
+            new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
+          );
+          plane.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...item.normal).normalize());
+          symOverlayGroup.add(plane);
+        });
+      }
+
+      // 5. 반전 중심 (i)
+      if (symOverlayFlags.inv && mol.overlays.inv) {
+        const invSphere = new THREE.Mesh(
+          new THREE.SphereGeometry(0.18, 20, 20),
+          new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.85 })
+        );
+        symOverlayGroup.add(invSphere);
+      }
+
+      // 6. 반사회전축 (Sn)
+      if (symOverlayFlags.sn && mol.overlays.sn) {
+        mol.overlays.sn.forEach((item) => {
+          const dir = new THREE.Vector3(...item.axis).normalize();
+          symOverlayGroup.add(
+            createCylinderBetween(dir.clone().multiplyScalar(-2.5), dir.clone().multiplyScalar(2.5), 0.03, 0xf59e0b, 0.85)
+          );
+        });
+      }
+    }
+
+    function toggleSymOverlay(type) {
+      symOverlayFlags[type] = !symOverlayFlags[type];
+      const btn = document.getElementById('ov-' + type);
+      if (symOverlayFlags[type]) {
+        btn.classList.remove('opacity-40');
+      } else {
+        btn.classList.add('opacity-40');
+      }
+      buildSymmetryOverlays();
+    }
+
+    function updateSymVisuals() {
+      symGhostGroup.visible = document.getElementById('chkGhostCompare').checked;
+      updateAtomScreenLabels();
+    }
+
+    function updateAtomScreenLabels() {
+      const overlay = document.getElementById('symLabelsOverlay');
+      const show = document.getElementById('chkAtomLabels').checked;
+      if (!show || !symCamera) {
+        overlay.innerHTML = '';
+        return;
+      }
+      const container = document.getElementById('symCanvasWrap');
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      const mol = MOLECULES_DB[currentMolKey];
+
+      let html = '';
+      symCurrentPositions.forEach((pos, idx) => {
+        const v = pos.clone().project(symCamera);
+        if (v.z < 1) {
+          const x = (v.x * 0.5 + 0.5) * w;
+          const y = (-v.y * 0.5 + 0.5) * h;
+          html += `<span style="left:${x}px;top:${y - 16}px" class="absolute -translate-x-1/2 px-1.5 py-0.2 rounded bg-slate-950/85 text-white font-mono text-[10px] font-bold border border-slate-600 shadow">${mol.atoms[idx].label}</span>`;
+        }
+      });
+      overlay.innerHTML = html;
+    }
+
+    function renderSymmetryOpButtons() {
+      const mol = MOLECULES_DB[currentMolKey];
+      const container = document.getElementById('symOperationButtons');
+      container.innerHTML = mol.ops
+        .map(
+          (op) => `
+          <button onclick="runSymmetryOperation('${op.id}')"
+            class="px-3 py-1.5 rounded-xl text-xs font-mono font-bold bg-indigo-600/10 hover:bg-indigo-600 text-indigo-700 dark:text-indigo-300 hover:text-white border border-indigo-500/30 transition">
+            ▶ ${op.label}
+          </button>`
+        )
+        .join('');
+    }
+
+    function reflectVector(vec, normal) {
+      const n = normal.clone().normalize();
+      return vec.clone().sub(n.multiplyScalar(2 * vec.dot(n)));
+    }
+
+    function runSymmetryOperation(opId) {
+      if (symAnimState) return;
+      const mol = MOLECULES_DB[currentMolKey];
+      const op = mol.ops.find((o) => o.id === opId);
+      if (!op) return;
+
+      const startPositions = symCurrentPositions.map((p) => p.clone());
+      const targetPositions = startPositions.map((p) => {
+        if (op.type === 'rotate') {
+          return p.clone().applyAxisAngle(new THREE.Vector3(...op.axis).normalize(), op.angle);
+        } else if (op.type === 'reflect') {
+          return reflectVector(p, new THREE.Vector3(...op.normal));
+        } else if (op.type === 'invert') {
+          return p.clone().negate();
+        } else if (op.type === 'improper') {
+          const rotated = p.clone().applyAxisAngle(new THREE.Vector3(...op.axis).normalize(), op.angle);
+          return reflectVector(rotated, new THREE.Vector3(...op.normal));
+        }
+        return p.clone();
+      });
+
+      const banner = document.getElementById('symAnimBanner');
+      banner.textContent = `대칭 조작 실행: ${op.label}`;
+      banner.classList.remove('hidden');
+
+      symAnimState = {
+        op,
+        startPositions,
+        targetPositions,
+        progress: 0,
+      };
+    }
+
+    function resetSymmetryState() {
+      symAnimState = null;
+      document.getElementById('symAnimBanner').classList.add('hidden');
+      symCurrentPositions = symInitialPositions.map((p) => p.clone());
+      symCurrentPositions.forEach((p, i) => symAtomMeshes[i].position.copy(p));
+      rebuildBonds();
+      document.getElementById('symPermutationLog').textContent = '초기 원자 좌표로 복원되었습니다.';
+    }
+
+    function logPermutationResult(op) {
+      const mol = MOLECULES_DB[currentMolKey];
+      const mappings = [];
+      symInitialPositions.forEach((initPos, i) => {
+        let bestIdx = i;
+        let minD = 999;
+        symCurrentPositions.forEach((curPos, j) => {
+          const d = initPos.distanceTo(curPos);
+          if (d < minD) {
+            minD = d;
+            bestIdx = j;
+          }
+        });
+        const labelFrom = mol.atoms[bestIdx].label;
+        const labelTo = mol.atoms[i].label;
+        mappings.push(labelFrom === labelTo ? `${labelFrom}(고정)` : `${labelFrom} → ${labelTo}`);
+      });
+
+      document.getElementById('symPermutationLog').innerHTML =
+        `<span class="text-emerald-500 font-bold">[조작 완료: ${op.label}]</span> 구별 불가능한 동등 배열 도달!<br/>원자 치환 추적: <span class="text-indigo-500 dark:text-indigo-300 font-semibold">${mappings.join('  |  ')}</span>`;
+    }
+
+    function animateSymmetryLoop() {
+      requestAnimationFrame(animateSymmetryLoop);
+      if (symAnimState) {
+        symAnimState.progress += 0.032;
+        const t = Math.min(1, symAnimState.progress);
+        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+        symCurrentPositions.forEach((pos, idx) => {
+          pos.lerpVectors(symAnimState.startPositions[idx], symAnimState.targetPositions[idx], ease);
+          symAtomMeshes[idx].position.copy(pos);
+        });
+        rebuildBonds();
+
+        if (t >= 1) {
+          const finishedOp = symAnimState.op;
+          symAnimState = null;
+          document.getElementById('symAnimBanner').classList.add('hidden');
+          logPermutationResult(finishedOp);
+        }
+      }
+      updateAtomScreenLabels();
+      if (symRenderer && symScene && symCamera) {
+        symRenderer.render(symScene, symCamera);
+      }
+    }
+
+    // [신규 살 붙이기 1] 지표표 & IR/Raman 선택률 렌더링
+    function renderCharacterTableAndSelection(mol) {
+      document.getElementById('charTableTitle').textContent = `점군 ${mol.pg} 지표표 (Character Table)`;
+      document.getElementById('charTableOrderBadge').textContent = `위수 h = ${mol.order}`;
+      document.getElementById('symElementsSummary').textContent = `대칭 요소 집합: ${mol.elementsSummary}`;
+
+      const ct = mol.charTable;
+      const thead = `<thead><tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
+        ${ct.headers.map((h, i) => `<th class="py-2 px-2 font-bold ${i === 0 ? 'text-indigo-600 dark:text-indigo-400' : ''}">${h}</th>`).join('')}
+      </tr></thead>`;
+
+      const tbody = `<tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+        ${ct.rows
+          .map(
+            (r, rIdx) => `
+          <tr onclick="highlightIrrepRow(${rIdx})" id="irrep-row-${rIdx}" class="cursor-pointer hover:bg-indigo-500/10 transition">
+            <td class="py-2 px-2 font-bold text-indigo-600 dark:text-indigo-300">${r.irrep}</td>
+            ${r.vals.map((v) => `<td class="py-2 px-2">${v}</td>`).join('')}
+            ${
+              ct.headers.length === r.vals.length + 3
+                ? `<td class="py-2 px-2 text-left text-[11px]">${r.lin}</td><td class="py-2 px-2 text-left text-[11px]">${r.quad}</td>`
+                : `<td class="py-2 px-2 text-left text-[11px]">${r.lin !== '-' ? r.lin : ''} ${r.quad !== '-' ? r.quad : ''}</td>`
+            }
+          </tr>`
+          )
+          .join('')}
+      </tbody>`;
+
+      document.getElementById('characterTableEl').innerHTML = thead + tbody;
+
+      // 상호 배제 원리 및 IR/Raman 분석
+      const hasInv = mol.overlays.inv;
+      const badge = document.getElementById('mutualExclusionBadge');
+      if (hasInv) {
+        badge.textContent = '반전 중심(i) 존재 → 상호 배제 원리 적용';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30';
+      } else {
+        badge.textContent = '반전 중심(i) 없음 → 동시 활성 가능';
+        badge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30';
+      }
+
+      const irModes = ct.rows.filter((r) => r.ir).map((r) => `${r.irrep} (${r.lin})`).join(', ');
+      const ramanModes = ct.rows.filter((r) => r.raman).map((r) => `${r.irrep} (${r.quad})`).join(', ');
+
+      document.getElementById('irRamanAnalysisBox').innerHTML = `
+        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <span class="font-bold text-indigo-600 dark:text-indigo-400">📡 IR 활성 기약표현 (쌍극자 모멘트 변화, x/y/z 기저):</span>
+          <div class="font-mono mt-1 text-slate-700 dark:text-slate-300">${irModes || '없음'}</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <span class="font-bold text-cyan-600 dark:text-cyan-400">🔬 Raman 활성 기약표현 (편극률 변화, 이차함수/d-오비탈 기저):</span>
+          <div class="font-mono mt-1 text-slate-700 dark:text-slate-300">${ramanModes || '없음'}</div>
+        </div>
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+          ${
+            hasInv
+              ? '중심대칭(Centrosymmetric) 분자이므로 홀수 반전성(u, ungerade) 진동만 IR 활성이고 짝수 반전성(g, gerade) 진동만 Raman 활성입니다. 두 스펙트럼에 겹치는 피크가 전혀 없습니다.'
+              : '반전 중심이 없으므로 같은 진동 모드가 IR과 Raman 스펙트럼 모두에 동시에 나타날 수 있습니다.'
+          }
+        </p>
+      `;
+    }
+
+    function highlightIrrepRow(idx) {
+      const rows = document.querySelectorAll('#characterTableEl tbody tr');
+      rows.forEach((r, i) => {
+        if (i === idx) r.classList.add('bg-indigo-500/20');
+        else r.classList.remove('bg-indigo-500/20');
+      });
+    }
+
+    // [신규 살 붙이기 2] 인터랙티브 점군 판별 플로우차트 퀴즈 (Miessler Fig. 4.11)
+    const QUIZ_STEPS = [
+      {
+        key: 'linear',
+        q: '1단계: 이 분자는 모든 원자가 일직선상에 놓인 직선형(Linear) 분자인가요?',
+        help: '예: CO₂(D∞h), HCl(C∞v) 등은 직선형이지만 현재 프리셋 분자들의 3D 기하구조를 확인하세요.',
+        options: [
+          { val: 'yes', label: '예 (D∞h 또는 C∞v)' },
+          { val: 'no', label: '아니오 (비직선형)' },
+        ],
+      },
+      {
+        key: 'highSym',
+        q: '2단계: 정사면체(Td), 정팔면체(Oh), 정이십면체(Ih)와 같은 특수 고대칭(High-symmetry) 분자인가요?',
+        help: '단일 주축이 아닌 다수의 C₃/C₄ 축이 입체적으로 교차하는지 살펴보세요.',
+        options: [
+          { val: 'yes', label: '예 (Td / Oh / Ih)' },
+          { val: 'no', label: '아니오 (일반 대칭축 탐색)' },
+        ],
+      },
+      {
+        key: 'hasCn',
+        q: '3단계: 가장 차수가 높은 주회전축(Principal Axis, Cₙ)이 존재하나요?',
+        help: '360°/n 회전시켰을 때 원래와 구별 불가능한 모양이 되는 최고 차수 축을 찾습니다.',
+        options: [
+          { val: 'yes', label: '예 (Cₙ 주축 존재)' },
+          { val: 'no', label: '아니오 (Cs, Ci 또는 C₁)' },
+        ],
+      },
+      {
+        key: 'perpC2',
+        q: '4단계: 주회전축(Cₙ)에 수직(⊥)인 n개의 C₂ 축이 존재하나요?',
+        help: '수직 C₂ 축이 n개 있으면 D 계열(Dnh, Dnd, Dn), 없으면 C 또는 S 계열로 분기합니다.',
+        options: [
+          { val: 'yes', label: '예 (D 계열: n개의 ⊥ C₂ 존재)' },
+          { val: 'no', label: '아니오 (C 또는 S 계열)' },
+        ],
+      },
+      {
+        key: 'sigmah',
+        q: '5단계: 주회전축(Cₙ)에 수직인 수평 거울면(σh)이 존재하나요?',
+        help: '분자를 위·아래 대칭으로 자르는 수평 거울면이 있는지 오버레이로 확인해 보세요.',
+        options: [
+          { val: 'yes', label: '예 (σh 존재 → Dnh 또는 Cnh)' },
+          { val: 'no', label: '아니오 (σh 없음)' },
+        ],
+      },
+      {
+        key: 'sigmav',
+        q: '6단계: 주회전축(Cₙ)을 포함하는 수직 거울면(σᵥ 또는 σd)이 존재하나요?',
+        help: 'D 계열에서 σh 없이 σd가 있으면 Dnd, C 계열에서 σh 없이 σᵥ가 있으면 Cnv입니다.',
+        options: [
+          { val: 'yes', label: '예 (σᵥ / σd 존재)' },
+          { val: 'no', label: '아니오 (순수 회전군 Dn 또는 Cn)' },
+        ],
+      },
+    ];
+
+    let quizStepIdx = 0;
+    let quizHistory = [];
+
+    function toggleSymQuizMode() {
+      const panel = document.getElementById('symQuizPanel');
+      const btn = document.getElementById('btn-sym-quiz-toggle');
+      const isHidden = panel.classList.toggle('hidden');
+      btn.textContent = isHidden ? '🧭 점군 판별 플로우차트 퀴즈 열기' : '✕ 플로우차트 퀴즈 닫기';
+      if (!isHidden) startSymmetryQuiz();
+    }
+
+    function startSymmetryQuiz() {
+      quizStepIdx = 0;
+      quizHistory = [];
+      renderQuizStep();
+    }
+
+    function renderQuizStep() {
+      const mol = MOLECULES_DB[currentMolKey];
+      const qObj = QUIZ_STEPS[quizStepIdx];
+      const qText = document.getElementById('quizQuestionText');
+      const qHelp = document.getElementById('quizHelperText');
+      const qOpts = document.getElementById('quizOptionsContainer');
+      const qLog = document.getElementById('quizHistoryLog');
+
+      qLog.innerHTML = quizHistory
+        .map((h) => `<span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold">✓ ${h}</span>`)
+        .join('');
+
+      if (!qObj) {
+        qText.innerHTML = `🎉 판별 완료! 현재 분자 <span class="text-indigo-600 dark:text-indigo-400">${mol.name}</span>의 점군은 <span class="px-2 py-0.5 rounded bg-indigo-600 text-white font-mono">${mol.pg}</span> 입니다.`;
+        qHelp.textContent = mol.note;
+        qOpts.innerHTML = `<button onclick="startSymmetryQuiz()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">다시 판별하기</button>`;
+        return;
+      }
+
+      qText.textContent = qObj.q;
+      qHelp.textContent = qObj.help;
+      qOpts.innerHTML = qObj.options
+        .map(
+          (opt) => `
+          <button onclick="answerQuizStep('${opt.val}', '${opt.label}')"
+            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-indigo-500 hover:bg-indigo-600 hover:text-white transition">
+            ${opt.label}
+          </button>`
+        )
+        .join('');
+    }
+
+    function answerQuizStep(val, label) {
+      const mol = MOLECULES_DB[currentMolKey];
+      const qObj = QUIZ_STEPS[quizStepIdx];
+      const expected = mol.quizAnswers[qObj.key];
+
+      if (val !== expected) {
+        document.getElementById('quizHelperText').innerHTML =
+          `<span class="text-rose-600 dark:text-rose-400 font-bold">⚠️ 다시 한 번 3D 분자를 회전시켜 확인해 보세요!</span> (${qObj.help})`;
+        return;
+      }
+
+      quizHistory.push(`${qObj.key.toUpperCase()}: ${label}`);
+      // 고대칭(Td, Oh)이면 바로 종료
+      if (qObj.key === 'highSym' && val === 'yes') {
+        quizStepIdx = QUIZ_STEPS.length;
+      } else if (qObj.key === 'sigmah' && val === 'yes') {
+        // Dnh의 경우 마지막 질문 스킵 가능
+        quizStepIdx = QUIZ_STEPS.length;
+      } else {
+        quizStepIdx++;
+      }
+      renderQuizStep();
+    }
+
+    // =========================================================================
+    // 2. TAB 2: [Ch. 10–11] 결정장/리간드장 이론(CFT/LFT), 얀-텔러 & 전자 스펙트럼
+    // =========================================================================
+    const LIGAND_PRESETS = {
+      I:   { delta: 9000,  pi: 'donor',    name: 'I⁻' },
+      Br:  { delta: 10500, pi: 'donor',    name: 'Br⁻' },
+      Cl:  { delta: 12500, pi: 'donor',    name: 'Cl⁻' },
+      F:   { delta: 14500, pi: 'donor',    name: 'F⁻' },
+      OH:  { delta: 16000, pi: 'donor',    name: 'OH⁻' },
+      H2O: { delta: 18500, pi: 'donor',    name: 'H₂O' },
+      NH3: { delta: 22500, pi: 'sigma',    name: 'NH₃' },
+      en:  { delta: 24500, pi: 'sigma',    name: 'en' },
+      CN:  { delta: 31000, pi: 'acceptor', name: 'CN⁻' },
+      CO:  { delta: 34000, pi: 'acceptor', name: 'CO' },
+    };
+
+    const D_ION_EXAMPLES = {
+      1: 'Ti³⁺, V⁴⁺',
+      2: 'V³⁺, Ti²⁺',
+      3: 'Cr³⁺, V²⁺',
+      4: 'Cr²⁺, Mn³⁺',
+      5: 'Mn²⁺, Fe³⁺',
+      6: 'Fe²⁺, Co³⁺',
+      7: 'Co²⁺, Ni³⁺',
+      8: 'Ni²⁺, Pt²⁺',
+      9: 'Cu²⁺, Ag²⁺',
+      10: 'Zn²⁺, Cu⁺',
+    };
+
+    let cftState = {
+      geometry: 'Oh',      // 'Oh' | 'Td' | 'D4h'
+      dCount: 6,
+      delta: 18500,
+      pairing: 21000,
+      jtMode: 'none',      // 'none' | 'elongation' | 'compression'
+      jtDistortion: 45,
+      lftPiMode: 'donor',  // 'sigma' | 'donor' | 'acceptor'
+      selectedOrbital: 'dz2',
+    };
+
+    function applyCftPreset(preset) {
+      if (preset === 'Fe_H2O_HS') {
+        cftState.geometry = 'Oh'; cftState.dCount = 6; cftState.delta = 10400; cftState.pairing = 17600;
+        cftState.jtMode = 'elongation'; cftState.jtDistortion = 25; cftState.lftPiMode = 'donor';
+        document.getElementById('selectLigand').value = 'H2O';
+      } else if (preset === 'Fe_CN_LS') {
+        cftState.geometry = 'Oh'; cftState.dCount = 6; cftState.delta = 33000; cftState.pairing = 17600;
+        cftState.jtMode = 'none'; cftState.jtDistortion = 0; cftState.lftPiMode = 'acceptor';
+        document.getElementById('selectLigand').value = 'CN';
+      } else if (preset === 'Cu_H2O_JT') {
+        cftState.geometry = 'Oh'; cftState.dCount = 9; cftState.delta = 12600; cftState.pairing = 20000;
+        cftState.jtMode = 'elongation'; cftState.jtDistortion = 75; cftState.lftPiMode = 'donor';
+        document.getElementById('selectLigand').value = 'H2O';
+      } else if (preset === 'Mn_H2O_d5') {
+        cftState.geometry = 'Oh'; cftState.dCount = 5; cftState.delta = 8500; cftState.pairing = 25500;
+        cftState.jtMode = 'none'; cftState.jtDistortion = 0; cftState.lftPiMode = 'donor';
+        document.getElementById('selectLigand').value = 'H2O';
+      } else if (preset === 'Ni_Cl_Td') {
+        cftState.geometry = 'Td'; cftState.dCount = 8; cftState.delta = 12500; cftState.pairing = 20000;
+        cftState.jtMode = 'none'; cftState.jtDistortion = 0; cftState.lftPiMode = 'donor';
+        document.getElementById('selectLigand').value = 'Cl';
+      } else if (preset === 'Pt_Cl_D4h') {
+        cftState.geometry = 'D4h'; cftState.dCount = 8; cftState.delta = 26000; cftState.pairing = 18000;
+        cftState.jtMode = 'none'; cftState.jtDistortion = 0; cftState.lftPiMode = 'donor';
+        document.getElementById('selectLigand').value = 'Cl';
+      }
+      syncCftInputs();
+      updateCftState();
+    }
+
+    function syncCftInputs() {
+      document.getElementById('sliderDCount').value = cftState.dCount;
+      document.getElementById('sliderDelta').value = cftState.delta;
+      document.getElementById('sliderPairing').value = cftState.pairing;
+      document.getElementById('sliderJtDistortion').value = cftState.jtDistortion;
+
+      ['Oh', 'Td', 'D4h'].forEach((g) => {
+        const btn = document.getElementById('geo-' + g);
+        if (g === cftState.geometry) {
+          btn.className = 'geo-btn py-2 px-2 rounded-xl text-xs font-bold bg-indigo-600 text-white';
+        } else {
+          btn.className = 'geo-btn py-2 px-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+        }
+      });
+
+      ['none', 'elongation', 'compression'].forEach((m) => {
+        const btn = document.getElementById('jt-' + m);
+        if (m === cftState.jtMode) {
+          btn.className = 'jt-btn py-2 px-2 rounded-xl text-xs font-bold bg-indigo-600 text-white';
+        } else {
+          btn.className = 'jt-btn py-2 px-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+        }
+      });
+
+      ['sigma', 'donor', 'acceptor'].forEach((p) => {
+        const btn = document.getElementById('lft-' + p);
+        if (p === cftState.lftPiMode) {
+          btn.className = 'lft-btn py-2 px-2 rounded-xl text-xs font-bold bg-indigo-600 text-white';
+        } else {
+          btn.className = 'lft-btn py-2 px-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+        }
+      });
+    }
+
+    function setCftGeometry(geo) {
+      cftState.geometry = geo;
+      if (geo !== 'Oh') cftState.jtMode = 'none';
+      syncCftInputs();
+      updateCftState();
+    }
+
+    function setJtMode(mode) {
+      if (cftState.geometry !== 'Oh' && mode !== 'none') {
+        cftState.geometry = 'Oh';
+      }
+      cftState.jtMode = mode;
+      syncCftInputs();
+      updateCftState();
+    }
+
+    function setLftPiMode(mode) {
+      cftState.lftPiMode = mode;
+      if (mode === 'donor') cftState.delta = Math.min(cftState.delta, 17500);
+      if (mode === 'sigma') cftState.delta = 22500;
+      if (mode === 'acceptor') cftState.delta = Math.max(cftState.delta, 29500);
+      syncCftInputs();
+      updateCftState();
+    }
+
+    function onLigandSelectChange() {
+      const val = document.getElementById('selectLigand').value;
+      const preset = LIGAND_PRESETS[val];
+      if (preset) {
+        cftState.delta = preset.delta;
+        cftState.lftPiMode = preset.pi;
+        syncCftInputs();
+        updateCftState();
+      }
+    }
+
+    // 오비탈 준위 계산 및 전자 채우기 엔진
+    function computeOrbitalLevelsAndFilling() {
+      const geo = cftState.geometry;
+      const d = cftState.dCount;
+      const effDelta = geo === 'Td' ? Math.round(cftState.delta * (4 / 9)) : cftState.delta;
+      const isLowSpin = geo === 'Td' ? false : (geo === 'D4h' ? true : effDelta > cftState.pairing);
+      const jtFrac = cftState.geometry === 'Oh' && cftState.jtMode !== 'none' ? (cftState.jtDistortion / 100) * 0.35 : 0;
+
+      // 각 기하구조별 5개 d-오비탈 에너지(단위: Δ₀ 기준 상대값) 및 SVG y좌표
+      let orbitals = [];
+      if (geo === 'Oh') {
+        if (cftState.jtMode === 'none') {
+          orbitals = [
+            { name: 'dxy',   e: -0.4, y: 245, x: 170, group: 't2g' },
+            { name: 'dxz',   e: -0.4, y: 245, x: 245, group: 't2g' },
+            { name: 'dyz',   e: -0.4, y: 245, x: 320, group: 't2g' },
+            { name: 'dz²',   e: +0.6, y: 110, x: 205, group: 'eg' },
+            { name: 'dx²-y²',e: +0.6, y: 110, x: 285, group: 'eg' },
+          ];
+        } else if (cftState.jtMode === 'elongation') {
+          // z축 신장: z성분 포함 오비탈(dz², dxz, dyz) 에너지 하강!
+          const d1 = jtFrac;
+          const d2 = jtFrac * 0.45;
+          orbitals = [
+            { name: 'dxz',   e: -0.4 - d2 / 3,   y: 265, x: 185, group: 'eg(π)' },
+            { name: 'dyz',   e: -0.4 - d2 / 3,   y: 265, x: 255, group: 'eg(π)' },
+            { name: 'dxy',   e: -0.4 + (2 * d2) / 3, y: 225, x: 335, group: 'b2g' },
+            { name: 'dz²',   e: +0.6 - d1 / 2,   y: 138, x: 200, group: 'a1g' },
+            { name: 'dx²-y²',e: +0.6 + d1 / 2,   y: 82,  x: 295, group: 'b1g' },
+          ];
+        } else {
+          // z축 압축: z성분 포함 오비탈(dz², dxz, dyz) 에너지 상승!
+          const d1 = jtFrac;
+          const d2 = jtFrac * 0.45;
+          orbitals = [
+            { name: 'dxy',   e: -0.4 - (2 * d2) / 3, y: 268, x: 185, group: 'b2g' },
+            { name: 'dxz',   e: -0.4 + d2 / 3,   y: 228, x: 260, group: 'eg(π)' },
+            { name: 'dyz',   e: -0.4 + d2 / 3,   y: 228, x: 330, group: 'eg(π)' },
+            { name: 'dx²-y²',e: +0.6 - d1 / 2,   y: 138, x: 200, group: 'b1g' },
+            { name: 'dz²',   e: +0.6 + d1 / 2,   y: 82,  x: 295, group: 'a1g' },
+          ];
+        }
+      } else if (geo === 'Td') {
+        // 사면체: e (-0.6 Δt) 아래, t2 (+0.4 Δt) 위, Δt = 4/9 Δo
+        orbitals = [
+          { name: 'dz²',   e: -0.6 * (4 / 9), y: 222, x: 205, group: 'e' },
+          { name: 'dx²-y²',e: -0.6 * (4 / 9), y: 222, x: 285, group: 'e' },
+          { name: 'dxy',   e: +0.4 * (4 / 9), y: 155, x: 170, group: 't2' },
+          { name: 'dxz',   e: +0.4 * (4 / 9), y: 155, x: 245, group: 't2' },
+          { name: 'dyz',   e: +0.4 * (4 / 9), y: 155, x: 320, group: 't2' },
+        ];
+      } else {
+        // 사각평면 (D4h): dxz, dyz (eg) < dz² (a1g) < dxy (b2g) << dx²-y² (b1g)
+        orbitals = [
+          { name: 'dxz',   e: -0.514, y: 268, x: 185, group: 'eg' },
+          { name: 'dyz',   e: -0.514, y: 268, x: 255, group: 'eg' },
+          { name: 'dz²',   e: -0.428, y: 228, x: 330, group: 'a1g' },
+          { name: 'dxy',   e: +0.228, y: 170, x: 245, group: 'b2g' },
+          { name: 'dx²-y²',e: +1.228, y: 65,  x: 245, group: 'b1g' },
+        ];
+      }
+
+      // 에너지 오름차순으로 전자 채우기 (훈트 규칙 vs 저스핀 쌍 형성)
+      const sortedIdx = orbitals
+        .map((o, idx) => ({ e: o.e, idx }))
+        .sort((a, b) => a.e - b.e)
+        .map((item) => item.idx);
+
+      const occ = [0, 0, 0, 0, 0];
+      let rem = d;
+
+      if (isLowSpin) {
+        // 에너지가 낮은 오비탈부터 2개씩 쌍을 이루며 채움 (단, 축퇴 준위 내에서는 훈트 규칙 우선)
+        let i = 0;
+        while (rem > 0 && i < 5) {
+          // 같은 에너지(축퇴) 오비탈 묶음 찾기
+          const degIndices = [sortedIdx[i]];
+          while (i + 1 < 5 && Math.abs(orbitals[sortedIdx[i + 1]].e - orbitals[sortedIdx[i]].e) < 0.015) {
+            i++;
+            degIndices.push(sortedIdx[i]);
+          }
+          // 축퇴 오비탈에 1개씩 먼저 배치
+          for (const idx of degIndices) {
+            if (rem > 0) { occ[idx]++; rem--; }
+          }
+          // 남은 전자가 있으면 같은 축퇴 오비탈에 쌍 형성
+          for (const idx of degIndices) {
+            if (rem > 0) { occ[idx]++; rem--; }
+          }
+          i++;
+        }
+      } else {
+        // 고스핀: 5개 오비탈 전체에 1개씩 먼저 채운 뒤 두 번째 전자 배치
+        for (const idx of sortedIdx) {
+          if (rem > 0) { occ[idx]++; rem--; }
+        }
+        for (const idx of sortedIdx) {
+          if (rem > 0) { occ[idx]++; rem--; }
+        }
+      }
+
+      // CFSE 및 홀전자 수 계산
+      let cfse = 0;
+      let unpaired = 0;
+      orbitals.forEach((o, i) => {
+        cfse += occ[i] * o.e;
+        if (occ[i] === 1) unpaired++;
+      });
+
+      return { orbitals, occ, effDelta, isLowSpin, cfse, unpaired, jtFrac };
+    }
+
+    function updateCftState() {
+      cftState.dCount = parseInt(document.getElementById('sliderDCount').value, 10);
+      cftState.delta = parseInt(document.getElementById('sliderDelta').value, 10);
+      cftState.pairing = parseInt(document.getElementById('sliderPairing').value, 10);
+      cftState.jtDistortion = parseInt(document.getElementById('sliderJtDistortion').value, 10);
+
+      document.getElementById('dCountBadge').textContent = `d${cftState.dCount} (${D_ION_EXAMPLES[cftState.dCount]})`;
+      document.getElementById('valDeltaCm').textContent = `${cftState.delta.toLocaleString()} cm⁻¹`;
+      document.getElementById('valPairingCm').textContent = `${cftState.pairing.toLocaleString()} cm⁻¹`;
+      document.getElementById('jtDistortionPct').textContent = `${cftState.jtDistortion}%`;
+
+      const res = computeOrbitalLevelsAndFilling();
+
+      // 스핀 상태 배지
+      const spinBadge = document.getElementById('spinStateBadge');
+      if (cftState.geometry === 'Td') {
+        spinBadge.textContent = `고스핀 (Δt = ${res.effDelta.toLocaleString()} cm⁻¹ < P)`;
+        spinBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300';
+      } else if (cftState.geometry === 'D4h') {
+        spinBadge.textContent = '저스핀 선호 (사각평면 강한 갈라짐)';
+        spinBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-700 dark:text-indigo-300';
+      } else if (res.isLowSpin) {
+        spinBadge.textContent = '저스핀 (Low-spin, Δ₀ > P)';
+        spinBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-700 dark:text-indigo-300';
+      } else {
+        spinBadge.textContent = '고스핀 (High-spin, Δ₀ < P)';
+        spinBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300';
+      }
+
+      // 얀-텔러 활성도 판정
+      updateJahnTellerUI(res);
+
+      // LFT π-상호작용 설명
+      updateLftExplanationUI();
+
+      // SVG 다이어그램 렌더링
+      renderCftEnergySvg(res);
+
+      // CFSE & 자기모멘트 출력
+      const muSo = Math.sqrt(res.unpaired * (res.unpaired + 2)).toFixed(2);
+      document.getElementById('cfseResultText').textContent = `${res.cfse.toFixed(2)} Δ₀`;
+      document.getElementById('magneticResultText').textContent = `n = ${res.unpaired} (${muSo} μ_B)`;
+
+      // JT 추가 안정화 에너지
+      const baseOhCfse = computeBaseOhCfse(cftState.dCount, res.isLowSpin);
+      const extraJt = cftState.geometry === 'Oh' && cftState.jtMode !== 'none' ? Math.max(0, baseOhCfse - res.cfse) : 0;
+      document.getElementById('jtStabilityText').textContent = `${extraJt.toFixed(2)} Δ₀`;
+
+      // [신규 살 붙이기 4] 전자 스펙트럼 & 색깔 예측
+      updateElectronicSpectrumPanel(res);
+
+      // 3D 오비탈 뷰어 리간드 거리 업데이트
+      updateOrbital3DScene();
+    }
+
+    function computeBaseOhCfse(d, isLowSpin) {
+      let t2g = 0, eg = 0;
+      if (isLowSpin) {
+        t2g = Math.min(6, d);
+        eg = Math.max(0, d - 6);
+      } else {
+        if (d <= 3) { t2g = d; }
+        else if (d <= 5) { t2g = 3; eg = d - 3; }
+        else if (d <= 8) { t2g = 3 + (d - 5); eg = 2; }
+        else { t2g = 6; eg = d - 6; }
+      }
+      return -0.4 * t2g + 0.6 * eg;
+    }
+
+    function updateJahnTellerUI(res) {
+      const d = cftState.dCount;
+      const ls = res.isLowSpin;
+      const badge = document.getElementById('jtActivityBadge');
+      const exp = document.getElementById('jtExplanationText');
+
+      let strength = '비활성 (대칭 점유)';
+      let badgeCls = 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+      let desc = 't₂g와 eg 오비탈이 모두 대칭적으로 점유되어 얀-텔러 찌그러짐이 일어나지 않습니다.';
+
+      if (cftState.geometry !== 'Oh') {
+        strength = '팔면체(Oₕ) 전용 정리';
+        desc = '얀-텔러 정리는 주로 비선형 축퇴 전자 상태를 갖는 팔면체 착물(특히 불균등 점유된 eg 준위)에서 극명하게 나타납니다.';
+      } else if ((!ls && (d === 4 || d === 9)) || (ls && (d === 7 || d === 9))) {
+        strength = '🔥 강한 얀-텔러 활성 (eg 불균등 점유)';
+        badgeCls = 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30';
+        desc = `리간드와 정면 충돌하는 eg(dz², dx²-y²) 오비탈에 전자가 비대칭으로 점유되어(예: d⁹ Cu²⁺의 t₂g⁶eg³), z축 신장 시 dz² 에너지가 크게 낮아지며 상당한 추가 안정화를 얻습니다.`;
+      } else if ((!ls && (d === 1 || d === 2 || d === 6 || d === 7)) || (ls && (d === 1 || d === 2 || d === 4 || d === 5))) {
+        strength = '⚡ 약한 얀-텔러 활성 (t₂g 불균등 점유)';
+        badgeCls = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30';
+        desc = `리간드 사이를 향하는 t₂g 오비탈이 비대칭으로 채워져 약한 얀-텔러 효과가 발생하지만, 실험적으로 관측되는 결합 길이 차이는 eg 불균등 점유보다 훨씬 작습니다.`;
+      }
+
+      badge.textContent = strength;
+      badge.className = `text-xs font-bold px-2.5 py-1 rounded-lg ${badgeCls}`;
+      exp.textContent = desc;
+    }
+
+    function updateLftExplanationUI() {
+      const box = document.getElementById('lftExplanationBox');
+      if (cftState.lftPiMode === 'sigma') {
+        box.innerHTML = `<strong class="text-indigo-600 dark:text-indigo-400">[σ-only 리간드: NH₃, en]</strong> 금속의 t₂g 오비탈은 리간드와 π-상호작용을 하지 않아 <strong>비결합(Nonbonding)</strong>으로 유지되며, eg* 반결합 오비탈만 σ-상호작용으로 상승해 순수한 기준 Δ₀ 값을 형성합니다.`;
+      } else if (cftState.lftPiMode === 'donor') {
+        box.innerHTML = `<strong class="text-amber-600 dark:text-amber-400">[π-주개 리간드: I⁻, Br⁻, Cl⁻, F⁻, H₂O]</strong> 리간드의 채워진 p(π) 오비탈이 금속의 t₂g 오비탈보다 에너지가 낮아 상호작용 후 <strong>금속 t₂g* 준위가 위로 밀려 올라갑니다</strong>. 결과적으로 eg* - t₂g* 간격(<strong>Δ₀</strong>)이 <strong>감소</strong>하여 약한 장 리간드가 됩니다.`;
+      } else {
+        box.innerHTML = `<strong class="text-violet-600 dark:text-violet-400">[π-받개 리간드: CN⁻, CO, PPh₃]</strong> 리간드의 비어 있는 저에너지 π* 반결합 오비탈이 금속 t₂g 전자를 받아들이는 <strong>π-역공여(π-Backbonding)</strong>를 통해 <strong>금속 t₂g 준위를 아래로 크게 안정화</strong>시킵니다. 결과적으로 <strong>Δ₀가 급격히 증가</strong>하여 강한 장 리간드가 됩니다.`;
+      }
+    }
+
+    function renderCftEnergySvg(res) {
+      const svg = document.getElementById('cftEnergySvg');
+      const isDark = document.documentElement.classList.contains('dark');
+      const strokeMain = isDark ? '#94a3b8' : '#475569';
+      const textMain = isDark ? '#e2e8f0' : '#1e293b';
+      const baryColor = isDark ? '#475569' : '#cbd5e1';
+
+      // 자유 이온 5중 축퇴 d-오비탈(좌측 x=35..115, y=185) + 무게중심 점선
+      let html = `
+        <line x1="25" y1="185" x2="535" y2="185" stroke="${baryColor}" stroke-width="1.2" stroke-dasharray="4 4" />
+        <text x="455" y="179" fill="${strokeMain}" font-size="10" font-family="JetBrains Mono">무게중심 (0.0 Δ₀)</text>
+        <text x="35" y="168" fill="${textMain}" font-size="11" font-weight="700">자유 이온 d⁵</text>
+      `;
+
+      // 자유 이온 5개 선
+      for (let i = 0; i < 5; i++) {
+        const lx = 32 + i * 18;
+        html += `<line x1="${lx}" y1="185" x2="${lx + 13}" y2="185" stroke="#6366f1" stroke-width="2.5" />`;
+      }
+
+      // LFT π-상호작용 표시 화살표 (Oh일 때)
+      if (cftState.geometry === 'Oh') {
+        if (cftState.lftPiMode === 'donor') {
+          html += `<text x="395" y="252" fill="#f59e0b" font-size="10" font-weight="700">↑ π-주개: t₂g* 상승 (Δ₀ 감소)</text>`;
+        } else if (cftState.lftPiMode === 'acceptor') {
+          html += `<text x="395" y="268" fill="#a855f7" font-size="10" font-weight="700">↓ π-받개: t₂g 안정화 (Δ₀ 증가)</text>`;
+        }
+      }
+
+      // Δ 에너지 간격 브래킷 표시
+      const minY = Math.min(...res.orbitals.map((o) => o.y));
+      const maxY = Math.max(...res.orbitals.map((o) => o.y));
+      html += `
+        <line x1="138" y1="${minY}" x2="138" y2="${maxY}" stroke="#06b6d4" stroke-width="1.5" />
+        <line x1="133" y1="${minY}" x2="143" y2="${minY}" stroke="#06b6d4" stroke-width="1.5" />
+        <line x1="133" y1="${maxY}" x2="143" y2="${maxY}" stroke="#06b6d4" stroke-width="1.5" />
+        <text x="144" y="${(minY + maxY) / 2 + 4}" fill="#06b6d4" font-size="10" font-family="JetBrains Mono" font-weight="700">
+          ${cftState.geometry === 'Td' ? 'Δt' : 'Δ₀'}
+        </text>
+      `;
+
+      // 5개 갈라진 d-오비탈 바 & 업/다운 스핀 화살표
+      res.orbitals.forEach((orb, idx) => {
+        const w = 52;
+        const x1 = orb.x - w / 2;
+        const x2 = orb.x + w / 2;
+        const count = res.occ[idx];
+
+        html += `
+          <line x1="122" y1="185" x2="${x1}" y2="${orb.y}" stroke="${baryColor}" stroke-width="0.9" stroke-dasharray="2 2" />
+          <line x1="${x1}" y1="${orb.y}" x2="${x2}" y2="${orb.y}" stroke="#6366f1" stroke-width="3" stroke-linecap="round" />
+          <text x="${orb.x}" y="${orb.y + 15}" text-anchor="middle" fill="${textMain}" font-size="10" font-family="JetBrains Mono" font-weight="600">${orb.name}</text>
+          <text x="${orb.x}" y="${orb.y + 26}" text-anchor="middle" fill="${strokeMain}" font-size="9" font-family="JetBrains Mono">(${orb.group})</text>
+        `;
+
+        // 스핀 업 화살표
+        if (count >= 1) {
+          const ux = count === 2 ? orb.x - 8 : orb.x;
+          html += `
+            <line x1="${ux}" y1="${orb.y + 7}" x2="${ux}" y2="${orb.y - 14}" stroke="#10b981" stroke-width="2.2" />
+            <polyline points="${ux - 4},${orb.y - 9} ${ux},${orb.y - 15} ${ux + 4},${orb.y - 9}" fill="none" stroke="#10b981" stroke-width="2" />
+          `;
+        }
+        // 스핀 다운 화살표
+        if (count === 2) {
+          const dx = orb.x + 8;
+          html += `
+            <line x1="${dx}" y1="${orb.y - 14}" x2="${dx}" y2="${orb.y + 7}" stroke="#f43f5e" stroke-width="2.2" />
+            <polyline points="${dx - 4},${orb.y + 2} ${dx},${orb.y + 8} ${dx + 4},${orb.y + 2}" fill="none" stroke="#f43f5e" stroke-width="2" />
+          `;
+        }
+      });
+
+      svg.innerHTML = html;
+    }
+
+    // [신규 살 붙이기 4] 전자 스펙트럼 & d-d 전이 예측 (Miessler Ch. 11)
+    const FREE_ION_TERMS = {
+      1: '²D', 2: '³F', 3: '⁴F', 4: '⁵D', 5: '⁶S',
+      6: '⁵D', 7: '⁴F', 8: '³F', 9: '²D', 10: '¹S',
+    };
+
+    function getComplementaryColorInfo(nm) {
+      if (nm < 400) return { absorbed: '자외선 (UV) 흡수', solName: '무색 ~ 옅은 노란색', hex: '#fef9c3' };
+      if (nm < 435) return { absorbed: '보라색 (Violet) 흡수', solName: '황록색 (Yellow-Green)', hex: '#bef264' };
+      if (nm < 480) return { absorbed: '파란색 (Blue) 흡수', solName: '노란색 (Yellow)', hex: '#fde047' };
+      if (nm < 500) return { absorbed: '청록색 (Blue-Green) 흡수', solName: '주황색 (Orange)', hex: '#fb923c' };
+      if (nm < 560) return { absorbed: '초록색 (Green) 흡수', solName: '붉은 보라색 (Red-Violet)', hex: '#e879f9' };
+      if (nm < 595) return { absorbed: '황록색 (Yellow-Green) 흡수', solName: '보라색 (Violet)', hex: '#8b5cf6' };
+      if (nm < 620) return { absorbed: '주황색 (Orange) 흡수', solName: '청록색 (Cyan-Blue)', hex: '#38bdf8' };
+      if (nm < 750) return { absorbed: '붉은색 (Red) 흡수', solName: '초록색 (Green)', hex: '#34d399' };
+      return { absorbed: '근적외선 (NIR) 흡수', solName: '무색 ~ 매우 옅은 청록색', hex: '#e0f2fe' };
+    }
+
+    function updateElectronicSpectrumPanel(res) {
+      const d = cftState.dCount;
+      const geo = cftState.geometry;
+      const ls = res.isLowSpin;
+      const selBadge = document.getElementById('selectionRuleBadge');
+      const groundTerm = FREE_ION_TERMS[d];
+
+      document.getElementById('specGroundTerm').textContent = groundTerm;
+
+      // d10은 전이 불가능
+      if (d === 10) {
+        selBadge.textContent = 'd¹⁰ 폐각 구조 — d–d 전이 없음 (무색)';
+        selBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+        document.getElementById('specComplexTerm').textContent = '¹A₁g';
+        document.getElementById('specBandCount').textContent = '0개 (꽉 찬 d 오비탈)';
+        document.getElementById('specTransitionsList').textContent = '모든 d-오비탈이 채워져 있어 가시광선 영역 d–d 전이가 발생하지 않습니다 (예: [Zn(H₂O)₆]²⁺ 무색).';
+        document.getElementById('specWavelength').textContent = '없음';
+        document.getElementById('specAbsorbedColorName').textContent = '(가시광 비흡수)';
+        document.getElementById('specIntensityNote').textContent = 'ε ≈ 0 L·mol⁻¹·cm⁻¹ (완전 무색 수용액)';
+        document.getElementById('solutionColorSwatch').style.backgroundColor = '#f8fafc';
+        document.getElementById('solutionColorTitle').textContent = '관찰되는 용액 색깔: 무색 (Colorless)';
+        renderUvVisSvg(null, false, 0);
+        return;
+      }
+
+      // 고스핀 d5 (예: [Mn(H2O)6]2+) 스핀 금지(Spin-Forbidden) 특수 처리
+      const isSpinForbiddenD5 = d === 5 && !ls && geo === 'Oh';
+      const lambdaNm = Math.round(10000000 / Math.max(4000, res.effDelta));
+      const colorInfo = getComplementaryColorInfo(lambdaNm);
+
+      if (isSpinForbiddenD5) {
+        selBadge.textContent = '⚠️ 스핀 금지 전이 (ΔS ≠ 0) + 라포르테 금지 (ε < 0.1)';
+        selBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30';
+        document.getElementById('specComplexTerm').textContent = '⁶A₁g (유일한 6중항 상태)';
+        document.getElementById('specBandCount').textContent = '매우 미약한 스핀 금지 밴드들';
+        document.getElementById('specTransitionsList').innerHTML =
+          `<div>• ⁶A₁g → ⁴T₁g(G), ⁴T₂g(G), ⁴A₁g/⁴Eg(G)</div><div class="text-rose-500">• 전자 들뜸 시 반드시 스핀 반전(ΔS = -1)이 동반되어야 함!</div>`;
+        document.getElementById('specWavelength').textContent = '~530 nm (극미약)';
+        document.getElementById('specAbsorbedColorName').textContent = '(초록 영역 극미량 흡수)';
+        document.getElementById('specIntensityNote').textContent =
+          '몰흡광계수 ε ≈ 0.01~0.05 L·mol⁻¹·cm⁻¹로 일반 팔면체 착물보다 수백 배 약해 고농도에서도 극히 옅은 분홍색(Pale Pink)만 띱니다.';
+        document.getElementById('solutionColorSwatch').style.backgroundColor = '#fce7f3';
+        document.getElementById('solutionColorTitle').textContent = '관찰되는 용액 색깔: 극히 옅은 분홍색 (Pale Pink)';
+        renderUvVisSvg(530, true, 1);
+        return;
+      }
+
+      // 일반 스핀 허용(ΔS = 0) 전이
+      if (geo === 'Td') {
+        selBadge.textContent = '✅ 스핀 허용 (ΔS = 0) & p-d 섞임으로 강렬한 흡수 (ε ≈ 100~500)';
+        selBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30';
+      } else {
+        selBadge.textContent = '✅ 스핀 허용 (ΔS = 0) / 라포르테 금지(진동-전자 짝지음 허용, ε ≈ 5~50)';
+        selBadge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30';
+      }
+
+      // F항(d2, d3, d7, d8)은 3개의 스핀 허용 전이, D항(d1, d4, d6, d9)은 1개의 주 스핀 허용 전이
+      const isFTerm = [2, 3, 7, 8].includes(d) && !ls;
+      const bandCount = isFTerm ? 3 : (cftState.jtMode !== 'none' ? 2 : 1);
+
+      document.getElementById('specComplexTerm').textContent = isFTerm
+        ? (geo === 'Oh' ? (d === 3 || d === 8 ? '⁴A₂g / ³A₂g' : '³T₁g / ⁴T₁g') : '³T₁ / ⁴A₂')
+        : (geo === 'Oh' ? (d === 1 || d === 6 ? '²T₂g / ⁵T₂g' : '⁵Eg / ²Eg') : '²E / ⁵T₂');
+
+      document.getElementById('specBandCount').textContent = `${bandCount}개 스핀 허용 밴드`;
+      document.getElementById('specTransitionsList').innerHTML = isFTerm
+        ? `<div>• ν₁: T₂g ← A₂g (Δ₀ 직접 대응)</div><div>• ν₂: T₁g(F) ← A₂g</div><div>• ν₃: T₁g(P) ← A₂g (고에너지 영역)</div>`
+        : (cftState.jtMode !== 'none'
+            ? `<div>• ν₁: eg → dx²-y² (주 흡수 밴드)</div><div>• ν₂: 얀-텔러 갈라짐에 의한 비대칭 숄더(Shoulder) 피크 출현</div>`
+            : `<div>• ν₁: ${geo === 'Td' ? 'e → t₂ (Δt 대응)' : 't₂g → eg (Δ₀ 대응)'} 단일 주 흡수 밴드</div>`);
+
+      document.getElementById('specWavelength').textContent = `${lambdaNm} nm`;
+      document.getElementById('specAbsorbedColorName').textContent = `(${colorInfo.absorbed})`;
+      document.getElementById('specIntensityNote').textContent =
+        geo === 'Td'
+          ? '사면체(Td)는 반전 중심(i)이 없어 d–p 오비탈 혼성이 허용되므로 팔면체보다 약 10~100배 진한 색을 띱니다.'
+          : '팔면체(Oh)는 반전 중심(i)으로 인해 라포르테 금지되나, 비대칭 신축 진동(Vibronic coupling)으로 중간 강도의 색을 나타냅니다.';
+
+      document.getElementById('solutionColorSwatch').style.backgroundColor = colorInfo.hex;
+      document.getElementById('solutionColorTitle').textContent = `관찰되는 용액 색깔: ${colorInfo.solName}`;
+      renderUvVisSvg(lambdaNm, false, bandCount);
+    }
+
+    function renderUvVisSvg(peakNm, isWeakD5, bandCount) {
+      const svg = document.getElementById('uvVisSpectrumSvg');
+      const isDark = document.documentElement.classList.contains('dark');
+      const axisCol = isDark ? '#64748b' : '#94a3b8';
+      const txtCol = isDark ? '#cbd5e1' : '#334155';
+
+      let html = `
+        <line x1="35" y1="138" x2="325" y2="138" stroke="${axisCol}" stroke-width="1.5" />
+        <line x1="35" y1="18" x2="35" y2="138" stroke="${axisCol}" stroke-width="1.5" />
+        <text x="180" y="158" text-anchor="middle" fill="${txtCol}" font-size="10" font-family="JetBrains Mono">파장 λ (350 nm → 850 nm)</text>
+        <text x="14" y="80" text-anchor="middle" fill="${txtCol}" font-size="10" transform="rotate(-90 14 80)">흡광도 (ε)</text>
+      `;
+
+      // 가시광 스펙트럼 컬러 바
+      const stops = [
+        [35, '#8b5cf6'], [85, '#3b82f6'], [135, '#10b981'],
+        [185, '#eab308'], [235, '#f97316'], [285, '#ef4444'],
+      ];
+      stops.forEach(([sx, col]) => {
+        html += `<rect x="${sx}" y="139" width="48" height="4" fill="${col}" opacity="0.7" />`;
+      });
+
+      if (peakNm) {
+        const clampedNm = Math.max(360, Math.min(820, peakNm));
+        const px = 35 + ((clampedNm - 350) / 500) * 285;
+        const amp = isWeakD5 ? 14 : (cftState.geometry === 'Td' ? 105 : 78);
+
+        let dPath = 'M 35 137 ';
+        for (let x = 35; x <= 320; x += 3) {
+          let yVal = amp * Math.exp(-Math.pow(x - px, 2) / (2 * 24 * 24));
+          if (bandCount >= 2) {
+            const px2 = Math.max(45, px - 55);
+            yVal += (amp * 0.55) * Math.exp(-Math.pow(x - px2, 2) / (2 * 18 * 18));
+          }
+          if (bandCount >= 3) {
+            const px3 = Math.max(40, px - 105);
+            yVal += (amp * 0.45) * Math.exp(-Math.pow(x - px3, 2) / (2 * 15 * 15));
+          }
+          dPath += `L ${x} ${137 - yVal} `;
+        }
+
+        html += `
+          <path d="${dPath}" fill="none" stroke="#6366f1" stroke-width="2.5" />
+          <line x1="${px}" y1="${137 - amp}" x2="${px}" y2="138" stroke="#f43f5e" stroke-width="1.2" stroke-dasharray="3 2" />
+          <text x="${px}" y="${Math.max(15, 130 - amp)}" text-anchor="middle" fill="#f43f5e" font-size="10" font-family="JetBrains Mono" font-weight="700">λ=${clampedNm}nm</text>
+        `;
+      }
+      svg.innerHTML = html;
+    }
+
+    // 3D d-오비탈 로브 + 리간드 공간 반발 뷰어
+    let orbScene, orbCamera, orbRenderer, orbMainGroup, orbLigandGroup;
+
+    function initOrbital3D() {
+      const container = document.getElementById('orbCanvasWrap');
+      orbScene = new THREE.Scene();
+      orbScene.background = new THREE.Color(0x0f172a);
+
+      orbCamera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+      orbRenderer = new THREE.WebGLRenderer({ antialias: true });
+      orbRenderer.setSize(container.clientWidth, container.clientHeight);
+      orbRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(orbRenderer.domElement);
+
+      orbScene.add(new THREE.AmbientLight(0xffffff, 0.65));
+      const dl = new THREE.DirectionalLight(0xffffff, 0.85);
+      dl.position.set(5, 7, 6);
+      orbScene.add(dl);
+
+      // 좌표축 (x: 빨강, y(z축 배위): 파랑, z: 초록)
+      const axesHelper = new THREE.AxesHelper(2.6);
+      orbScene.add(axesHelper);
+
+      orbMainGroup = new THREE.Group();
+      orbLigandGroup = new THREE.Group();
+      orbScene.add(orbMainGroup, orbLigandGroup);
+
+      attachInteractiveCameraControls(container, orbCamera, orbMainGroup, { radius: 6.4 });
+
+      window.addEventListener('resize', () => {
+        if (!container.clientWidth || !container.clientHeight) return;
+        orbCamera.aspect = container.clientWidth / container.clientHeight;
+        orbCamera.updateProjectionMatrix();
+        orbRenderer.setSize(container.clientWidth, container.clientHeight);
+      });
+
+      updateOrbital3DScene();
+      (function animOrb() {
+        requestAnimationFrame(animOrb);
+        orbRenderer.render(orbScene, orbCamera);
+      })();
+    }
+
+    function selectOrbital3D(orbName) {
+      cftState.selectedOrbital = orbName;
+      ['dz2', 'dx2y2', 'dxy', 'dxz', 'dyz'].forEach((name) => {
+        const btn = document.getElementById('orb-' + name);
+        if (name === orbName) {
+          btn.className = 'orb-btn px-2 py-1 rounded-lg text-xs font-mono font-bold bg-indigo-600 text-white';
+        } else {
+          btn.className = 'orb-btn px-2 py-1 rounded-lg text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800';
+        }
+      });
+      updateOrbital3DScene();
+    }
+
+    function createOrbitalLobe(pos, scaleVec, color) {
+      const geom = new THREE.SphereGeometry(0.65, 24, 24);
+      geom.scale(scaleVec[0], scaleVec[1], scaleVec[2]);
+      const mat = new THREE.MeshPhongMaterial({
+        color,
+        transparent: true,
+        opacity: 0.82,
+        shininess: 80,
+      });
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.position.set(...pos);
+      return mesh;
+    }
+
+    function updateOrbital3DScene() {
+      if (!orbMainGroup) return;
+      while (orbMainGroup.children.length) orbMainGroup.remove(orbMainGroup.children[0]);
+      while (orbLigandGroup.children.length) orbLigandGroup.remove(orbLigandGroup.children[0]);
+
+      const posCol = 0x3b82f6; // + 위상 (파랑)
+      const negCol = 0xf59e0b; // - 위상 (주황)
+      const orb = cftState.selectedOrbital;
+
+      // 중심 금속 핵
+      orbMainGroup.add(new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 20), new THREE.MeshPhongMaterial({ color: 0xe2e8f0 })));
+
+      // Three.js Y축을 화학적 Z축(축 방향)으로 매핑
+      if (orb === 'dz2') {
+        orbMainGroup.add(createOrbitalLobe([0, 1.05, 0], [0.55, 1.35, 0.55], posCol));
+        orbMainGroup.add(createOrbitalLobe([0, -1.05, 0], [0.55, 1.35, 0.55], posCol));
+        const torus = new THREE.Mesh(
+          new THREE.TorusGeometry(0.85, 0.24, 18, 36),
+          new THREE.MeshPhongMaterial({ color: negCol, transparent: true, opacity: 0.8 })
+        );
+        torus.rotation.x = Math.PI / 2;
+        orbMainGroup.add(torus);
+      } else if (orb === 'dx2y2') {
+        orbMainGroup.add(createOrbitalLobe([1.05, 0, 0], [1.3, 0.5, 0.5], posCol));
+        orbMainGroup.add(createOrbitalLobe([-1.05, 0, 0], [1.3, 0.5, 0.5], posCol));
+        orbMainGroup.add(createOrbitalLobe([0, 0, 1.05], [0.5, 0.5, 1.3], negCol));
+        orbMainGroup.add(createOrbitalLobe([0, 0, -1.05], [0.5, 0.5, 1.3], negCol));
+      } else if (orb === 'dxy') {
+        const g = new THREE.Group();
+        g.add(createOrbitalLobe([1.0, 0, 0], [1.25, 0.48, 0.48], posCol));
+        g.add(createOrbitalLobe([-1.0, 0, 0], [1.25, 0.48, 0.48], posCol));
+        g.add(createOrbitalLobe([0, 0, 1.0], [0.48, 0.48, 1.25], negCol));
+        g.add(createOrbitalLobe([0, 0, -1.0], [0.48, 0.48, 1.25], negCol));
+        g.rotation.y = Math.PI / 4;
+        orbMainGroup.add(g);
+      } else if (orb === 'dxz') {
+        const g = new THREE.Group();
+        g.add(createOrbitalLobe([1.0, 0, 0], [1.25, 0.48, 0.48], posCol));
+        g.add(createOrbitalLobe([-1.0, 0, 0], [1.25, 0.48, 0.48], posCol));
+        g.add(createOrbitalLobe([0, 1.0, 0], [0.48, 1.25, 0.48], negCol));
+        g.add(createOrbitalLobe([0, -1.0, 0], [0.48, 1.25, 0.48], negCol));
+        g.rotation.z = Math.PI / 4;
+        orbMainGroup.add(g);
+      } else if (orb === 'dyz') {
+        const g = new THREE.Group();
+        g.add(createOrbitalLobe([0, 0, 1.0], [0.48, 0.48, 1.25], posCol));
+        g.add(createOrbitalLobe([0, 0, -1.0], [0.48, 0.48, 1.25], posCol));
+        g.add(createOrbitalLobe([0, 1.0, 0], [0.48, 1.25, 0.48], negCol));
+        g.add(createOrbitalLobe([0, -1.0, 0], [0.48, 1.25, 0.48], negCol));
+        g.rotation.x = Math.PI / 4;
+        orbMainGroup.add(g);
+      }
+
+      // 리간드 위치 렌더링 (얀-텔러 신장/압축 거리 반영)
+      const jtShift = (cftState.jtDistortion / 100) * 0.65;
+      let rAx = 1.95;
+      let rEq = 1.95;
+      if (cftState.geometry === 'Oh') {
+        if (cftState.jtMode === 'elongation') { rAx += jtShift; rEq -= jtShift * 0.25; }
+        if (cftState.jtMode === 'compression') { rAx -= jtShift * 0.55; rEq += jtShift * 0.3; }
+      }
+
+      const ligPositions = [];
+      if (cftState.geometry === 'Oh') {
+        ligPositions.push([0, rAx, 0], [0, -rAx, 0], [rEq, 0, 0], [-rEq, 0, 0], [0, 0, rEq], [0, 0, -rEq]);
+      } else if (cftState.geometry === 'D4h') {
+        ligPositions.push([rEq, 0, 0], [-rEq, 0, 0], [0, 0, rEq], [0, 0, -rEq]);
+      } else {
+        const s = 1.15;
+        ligPositions.push([s, s, s], [-s, -s, s], [-s, s, -s], [s, -s, -s]);
+      }
+
+      ligPositions.forEach((lp) => {
+        const v = new THREE.Vector3(...lp);
+        const sph = new THREE.Mesh(
+          new THREE.SphereGeometry(0.24, 18, 18),
+          new THREE.MeshPhongMaterial({ color: 0x10b981 })
+        );
+        sph.position.copy(v);
+        orbLigandGroup.add(sph);
+        orbLigandGroup.add(createCylinderBetween(new THREE.Vector3(0, 0, 0), v, 0.03, 0x64748b, 0.5));
+      });
+
+      const badge = document.getElementById('orbRepulsionBadge');
+      const isEg = orb === 'dz2' || orb === 'dx2y2';
+      if (cftState.geometry === 'Oh') {
+        badge.innerHTML = isEg
+          ? `<strong class="text-rose-400">[${orb} · eg 집합]</strong> 리간드 배위축과 <strong>정면 충돌</strong>하여 에너지가 크게 상승합니다. (r_ax = ${rAx.toFixed(2)}, r_eq = ${rEq.toFixed(2)})`
+          : `<strong class="text-cyan-400">[${orb} · t₂g 집합]</strong> 로브가 리간드 축 <strong>사이(45°)</strong>를 향해 정전기적 반발이 작습니다.`;
+      } else if (cftState.geometry === 'Td') {
+        badge.innerHTML = !isEg
+          ? `<strong class="text-amber-400">[${orb} · t₂ 집합]</strong> 사면체 꼭짓점 리간드에 더 가까이 놓여 에너지가 상승(+0.4 Δt)합니다.`
+          : `<strong class="text-cyan-400">[${orb} · e 집합]</strong> 사면체 면 중심을 향해 리간드 반발이 가장 작습니다(-0.6 Δt).`;
+      } else {
+        badge.innerHTML = orb === 'dx2y2'
+          ? `<strong class="text-rose-400">[dx²-y² · b₁g]</strong> 평면 내 4개 리간드와 정면 충돌하여 최고 에너지(+1.23 Δ₀)를 갖습니다.`
+          : `<strong class="text-emerald-400">[${orb}]</strong> z축 리간드가 제거되어 z성분을 포함한 오비탈 에너지가 크게 안정화됩니다.`;
+      }
+    }
+
+    // =========================================================================
+    // 3. TAB 3: [Ch. 9 & 13] 배위 이성질현상 3D 뷰어 & 유기금속 18전자 계산기
+    // =========================================================================
+    let isoLeftScene, isoLeftCam, isoLeftRen, isoLeftGrp;
+    let isoRightScene, isoRightCam, isoRightRen, isoRightGrp;
+    let currentIsomerPair = 'cistrans';
+
+    function initIsomer3D() {
+      const wrapL = document.getElementById('isoCanvasLeft');
+      const wrapR = document.getElementById('isoCanvasRight');
+
+      function setupHalf(wrap) {
+        const sc = new THREE.Scene();
+        sc.background = new THREE.Color(0x0f172a);
+        const cam = new THREE.PerspectiveCamera(42, wrap.clientWidth / wrap.clientHeight, 0.1, 100);
+        const ren = new THREE.WebGLRenderer({ antialias: true });
+        ren.setSize(wrap.clientWidth, wrap.clientHeight);
+        ren.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        wrap.appendChild(ren.domElement);
+        sc.add(new THREE.AmbientLight(0xffffff, 0.7));
+        const d = new THREE.DirectionalLight(0xffffff, 0.85);
+        d.position.set(5, 7, 6);
+        sc.add(d);
+        const grp = new THREE.Group();
+        sc.add(grp);
+        attachInteractiveCameraControls(wrap, cam, grp, { radius: 5.8 });
+        return { sc, cam, ren, grp };
+      }
+
+      const leftObj = setupHalf(wrapL);
+      isoLeftScene = leftObj.sc; isoLeftCam = leftObj.cam; isoLeftRen = leftObj.ren; isoLeftGrp = leftObj.grp;
+
+      const rightObj = setupHalf(wrapR);
+      isoRightScene = rightObj.sc; isoRightCam = rightObj.cam; isoRightRen = rightObj.ren; isoRightGrp = rightObj.grp;
+
+      window.addEventListener('resize', () => {
+        if (wrapL.clientWidth && wrapL.clientHeight) {
+          isoLeftCam.aspect = wrapL.clientWidth / wrapL.clientHeight;
+          isoLeftCam.updateProjectionMatrix();
+          isoLeftRen.setSize(wrapL.clientWidth, wrapL.clientHeight);
+        }
+        if (wrapR.clientWidth && wrapR.clientHeight) {
+          isoRightCam.aspect = wrapR.clientWidth / wrapR.clientHeight;
+          isoRightCam.updateProjectionMatrix();
+          isoRightRen.setSize(wrapR.clientWidth, wrapR.clientHeight);
+        }
+      });
+
+      setIsomerPair('cistrans');
+      (function animIso() {
+        requestAnimationFrame(animIso);
+        isoLeftRen.render(isoLeftScene, isoLeftCam);
+        isoRightRen.render(isoRightScene, isoRightCam);
+      })();
+    }
+
+    function buildOctahedralComplex(grp, ligands, chelatePairs = []) {
+      while (grp.children.length) grp.remove(grp.children[0]);
+      // 중심 금속 Co
+      grp.add(new THREE.Mesh(new THREE.SphereGeometry(0.46, 24, 24), new THREE.MeshPhongMaterial({ color: 0xf43f5e })));
+
+      const coords = [
+        [0, 1.5, 0],   // 0: +z (top)
+        [0, -1.5, 0],  // 1: -z (bottom)
+        [1.5, 0, 0],   // 2: +x
+        [-1.5, 0, 0],  // 3: -x
+        [0, 0, 1.5],   // 4: +y
+        [0, 0, -1.5],  // 5: -y
+      ];
+
+      coords.forEach((c, idx) => {
+        const type = ligands[idx];
+        const col = type === 'Cl' ? 0x10b981 : (type === 'N_en' ? 0x38bdf8 : 0x6366f1);
+        const rad = type === 'Cl' ? 0.36 : 0.30;
+        const pos = new THREE.Vector3(...c);
+        const sph = new THREE.Mesh(new THREE.SphereGeometry(rad, 20, 20), new THREE.MeshPhongMaterial({ color: col }));
+        sph.position.copy(pos);
+        grp.add(sph);
+        grp.add(createCylinderBetween(new THREE.Vector3(0, 0, 0), pos, 0.06, 0x94a3b8));
+      });
+
+      // en 킬레이트 고리(아치형 곡선) 연결
+      chelatePairs.forEach(([i, j, color]) => {
+        const p1 = new THREE.Vector3(...coords[i]);
+        const p2 = new THREE.Vector3(...coords[j]);
+        const mid = p1.clone().add(p2).multiplyScalar(0.82);
+        const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
+        const tube = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 20, 0.08, 12, false),
+          new THREE.MeshPhongMaterial({ color })
+        );
+        grp.add(tube);
+      });
+    }
+
+    function setIsomerPair(pair) {
+      currentIsomerPair = pair;
+      ['cistrans', 'facmer', 'deltalambda'].forEach((id) => {
+        const btn = document.getElementById('iso-' + id);
+        if (id === pair) {
+          btn.className = 'iso-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white';
+        } else {
+          btn.className = 'iso-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
+        }
+      });
+
+      if (pair === 'cistrans') {
+        document.getElementById('isoLeftBadge').textContent = 'cis-[Co(NH₃)₄Cl₂]⁺ (보라색)';
+        document.getElementById('isoLeftDipole').textContent = '쌍극자 모멘트 μ ≠ 0 (극성)';
+        document.getElementById('isoLeftPG').textContent = '점군: C₂v';
+        document.getElementById('isoLeftDesc').textContent = '두 개의 초록색 Cl⁻ 리간드가 인접한 위치(90°)에 배위되어 전하 분포가 비대칭이므로 영구 쌍극자 모멘트(μ ≠ 0)를 가집니다.';
+        buildOctahedralComplex(isoLeftGrp, ['Cl', 'NH3', 'Cl', 'NH3', 'NH3', 'NH3']);
+
+        document.getElementById('isoRightBadge').textContent = 'trans-[Co(NH₃)₄Cl₂]⁺ (초록색)';
+        document.getElementById('isoRightDipole').textContent = '쌍극자 모멘트 μ = 0 (무극성)';
+        document.getElementById('isoRightPG').textContent = '점군: D₄h';
+        document.getElementById('isoRightDesc').textContent = '두 Cl⁻ 리간드가 정반대 위치(180°)에 놓여 모든 결합 쌍극자가 상쇄(μ = 0)되며, 반전 중심(i)을 갖는 높은 대칭성을 보입니다.';
+        buildOctahedralComplex(isoRightGrp, ['Cl', 'Cl', 'NH3', 'NH3', 'NH3', 'NH3']);
+      } else if (pair === 'facmer') {
+        document.getElementById('isoLeftBadge').textContent = 'fac-[Co(NH₃)₃Cl₃] (면 이성질체)';
+        document.getElementById('isoLeftDipole').textContent = '쌍극자 모멘트 μ ≠ 0 (큰 극성)';
+        document.getElementById('isoLeftPG').textContent = '점군: C₃v';
+        document.getElementById('isoLeftDesc').textContent = '동일한 3개의 Cl⁻ 리간드(초록색)가 팔면체의 한 삼각형 면(Facial)을 차지하여 모두 서로 90° 각도를 이룹니다.';
+        buildOctahedralComplex(isoLeftGrp, ['Cl', 'NH3', 'Cl', 'NH3', 'Cl', 'NH3']);
+
+        document.getElementById('isoRightBadge').textContent = 'mer-[Co(NH₃)₃Cl₃] (자오선 이성질체)';
+        document.getElementById('isoRightDipole').textContent = '쌍극자 모멘트 μ ≠ 0 (작은 극성)';
+        document.getElementById('isoRightPG').textContent = '점군: C₂v';
+        document.getElementById('isoRightDesc').textContent = '3개의 Cl⁻ 리간드가 중심 금속을 지나는 평면(Meridional) 상에 T자 형태로 놓여, 두 개는 서로 180°(trans) 위치를 차지합니다.';
+        buildOctahedralComplex(isoRightGrp, ['Cl', 'Cl', 'Cl', 'NH3', 'NH3', 'NH3']);
+      } else {
+        document.getElementById('isoLeftBadge').textContent = 'Δ-[Co(en)₃]³⁺ (오른손 나선)';
+        document.getElementById('isoLeftDipole').textContent = '광학 활성 (거울상 비중첩)';
+        document.getElementById('isoLeftPG').textContent = '점군: D₃';
+        document.getElementById('isoLeftDesc').textContent = '3개의 두 자리 에틸렌다이아민(en) 고리가 프로펠러 날개처럼 오른쪽(시계 방향) 나선을 그리며 배위된 거울상 이성질체입니다.';
+        buildOctahedralComplex(isoLeftGrp, ['N_en', 'N_en', 'N_en', 'N_en', 'N_en', 'N_en'], [
+          [0, 2, 0x38bdf8], [1, 4, 0xfbbf24], [3, 5, 0xa855f7]
+        ]);
+
+        document.getElementById('isoRightBadge').textContent = 'Λ-[Co(en)₃]³⁺ (왼손 나선)';
+        document.getElementById('isoRightDipole').textContent = '광학 활성 (Δ의 거울상)';
+        document.getElementById('isoRightPG').textContent = '점군: D₃';
+        document.getElementById('isoRightDesc').textContent = 'Δ 이성질체를 거울에 비춘 왼쪽(반시계 방향) 나선 구조로, 회전시켜도 Δ와 절대 겹쳐지지 않는 카이랄(Chiral) 착물입니다.';
+        buildOctahedralComplex(isoRightGrp, ['N_en', 'N_en', 'N_en', 'N_en', 'N_en', 'N_en'], [
+          [0, 3, 0x38bdf8], [1, 5, 0xfbbf24], [2, 4, 0xa855f7]
+        ]);
+      }
+    }
+
+    // [신규 살 붙이기 6] 유기금속 18전자 규칙 인터랙티브 계산기 (Miessler Ch. 13)
+    const LIGANDS_18E_DB = {
+      CO:     { label: 'CO',         neutralE: 2, ionicE: 2, charge: 0, type: 'L (중성 2e⁻ 주개)' },
+      PPh3:   { label: 'PPh₃',       neutralE: 2, ionicE: 2, charge: 0, type: 'L (중성 2e⁻ 주개)' },
+      PR3:    { label: 'PR₃',        neutralE: 2, ionicE: 2, charge: 0, type: 'L (중성 2e⁻ 주개)' },
+      C2H4:   { label: 'η²-C₂H₄',    neutralE: 2, ionicE: 2, charge: 0, type: 'L (π-알켄 2e⁻ 주개)' },
+      Cp:     { label: 'η⁵-C₅H₅',    neutralE: 5, ionicE: 6, charge: -1, type: 'L₂X (6e⁻ Cp⁻ 음이온)' },
+      Benzene:{ label: 'η⁶-C₆H₆',    neutralE: 6, ionicE: 6, charge: 0, type: 'L₃ (중성 아렌 6e⁻)' },
+      Cl:     { label: 'Cl⁻',        neutralE: 1, ionicE: 2, charge: -1, type: 'X (1가 음이온 2e⁻)' },
+      H:      { label: 'H⁻',         neutralE: 1, ionicE: 2, charge: -1, type: 'X (하이드라이드 2e⁻)' },
+      CH3:    { label: 'CH₃⁻',       neutralE: 1, ionicE: 2, charge: -1, type: 'X (알킬 음이온 2e⁻)' },
+      NO_lin: { label: 'NO (선형)',   neutralE: 3, ionicE: 2, charge: +1, type: 'NO⁺ 등전자 (중성법 3e⁻)' },
+      NO_bent:{ label: 'NO (굽은형)', neutralE: 1, ionicE: 2, charge: -1, type: 'NO⁻ 등전자 (중성법 1e⁻)' },
+    };
+
+    let activeLigands18e = ['CO', 'CO', 'CO', 'CO', 'CO'];
+
+    function init18ElectronLab() {
+      const palette = document.getElementById('ligandPalette18e');
+      palette.innerHTML = Object.entries(LIGANDS_18E_DB)
+        .map(
+          ([key, item]) => `
+          <button onclick="addLigand18e('${key}')"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-mono font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-violet-500 hover:bg-violet-600 hover:text-white transition">
+            + ${item.label}
+          </button>`
+        )
+        .join('');
+      calculate18Electron();
+    }
+
+    function addLigand18e(key) {
+      if (activeLigands18e.length >= 9) return;
+      activeLigands18e.push(key);
+      calculate18Electron();
+    }
+
+    function removeLigand18e(idx) {
+      activeLigands18e.splice(idx, 1);
+      calculate18Electron();
+    }
+
+    function clearLigands18e() {
+      activeLigands18e = [];
+      calculate18Electron();
+    }
+
+    function load18ePreset(name) {
+      if (name === 'FeCO5') {
+        document.getElementById('selectMetal18e').value = 'Fe|8';
+        document.getElementById('selectCharge18e').value = '0';
+        activeLigands18e = ['CO', 'CO', 'CO', 'CO', 'CO'];
+      } else if (name === 'Ferrocene') {
+        document.getElementById('selectMetal18e').value = 'Fe|8';
+        document.getElementById('selectCharge18e').value = '0';
+        activeLigands18e = ['Cp', 'Cp'];
+      } else if (name === 'CrCO6') {
+        document.getElementById('selectMetal18e').value = 'Cr|6';
+        document.getElementById('selectCharge18e').value = '0';
+        activeLigands18e = ['CO', 'CO', 'CO', 'CO', 'CO', 'CO'];
+      } else if (name === 'Vaska') {
+        document.getElementById('selectMetal18e').value = 'Ir|9';
+        document.getElementById('selectCharge18e').value = '0';
+        activeLigands18e = ['CO', 'Cl', 'PPh3', 'PPh3'];
+      } else if (name === 'Zeise') {
+        document.getElementById('selectMetal18e').value = 'Pt|10';
+        document.getElementById('selectCharge18e').value = '-1';
+        activeLigands18e = ['C2H4', 'Cl', 'Cl', 'Cl'];
+      } else if (name === 'MnCO5Cl') {
+        document.getElementById('selectMetal18e').value = 'Mn|7';
+        document.getElementById('selectCharge18e').value = '0';
+        activeLigands18e = ['CO', 'CO', 'CO', 'CO', 'CO', 'Cl'];
+      }
+      calculate18Electron();
+    }
+
+    function calculate18Electron() {
+      const [metalSym, groupStr] = document.getElementById('selectMetal18e').value.split('|');
+      const groupNum = parseInt(groupStr, 10);
+      const totalCharge = parseInt(document.getElementById('selectCharge18e').value, 10);
+
+      // 현재 배위된 리간드 칩 렌더링
+      const listEl = document.getElementById('activeLigandsList18e');
+      if (activeLigands18e.length === 0) {
+        listEl.innerHTML = `<span class="text-xs text-slate-400">위 팔레트에서 리간드를 클릭해 추가하세요.</span>`;
+      } else {
+        listEl.innerHTML = activeLigands18e
+          .map(
+            (k, idx) => `
+            <span onclick="removeLigand18e(${idx})" title="클릭하여 제거"
+              class="cursor-pointer inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30 hover:bg-rose-500/20 hover:text-rose-500 transition">
+              ${LIGANDS_18E_DB[k].label} <span>×</span>
+            </span>`
+          )
+          .join('');
+      }
+
+      // 리간드별 집계
+      const counts = {};
+      let sumLigandCharge = 0;
+      let sumNeutralLigandE = 0;
+      let sumIonicLigandE = 0;
+
+      activeLigands18e.forEach((k) => {
+        counts[k] = (counts[k] || 0) + 1;
+        const info = LIGANDS_18E_DB[k];
+        sumLigandCharge += info.charge;
+        sumNeutralLigandE += info.neutralE;
+        sumIonicLigandE += info.ionicE;
+      });
+
+      // 금속 산화수(Oxidation State) = 전체 전하 - 리간드 총 전하
+      const oxState = totalCharge - sumLigandCharge;
+      const metalIonicE = groupNum - oxState; // d^n 전자 수
+
+      const totalNeutralE = groupNum + sumNeutralLigandE - totalCharge;
+      const totalIonicE = metalIonicE + sumIonicLigandE;
+
+      // 화학식 문자열 조합
+      const formulaParts = Object.entries(counts)
+        .map(([k, cnt]) => (cnt > 1 ? `(${LIGANDS_18E_DB[k].label})${cnt}` : LIGANDS_18E_DB[k].label))
+        .join('');
+      const chargeStr = totalCharge === 0 ? '' : (totalCharge > 0 ? `+${totalCharge}` : `${totalCharge}`);
+      document.getElementById('complexFormulaDisplay').textContent = `[${metalSym}${formulaParts}]${chargeStr}`;
+      document.getElementById('totalElectronsHeadline').textContent = `총 원자가 전자 수 = ${totalNeutralE} e⁻`;
+      document.getElementById('oxidationStateDisplay').textContent =
+        `금속 산화수: ${oxState >= 0 ? '+' + oxState : oxState} · d${metalIonicE} 전자 배치`;
+
+      // 18전자 규칙 상태 배너 스타일링
+      const banner = document.getElementById('electronCountResultBanner');
+      const statusBadge = document.getElementById('rule18eStatusBadge');
+      const noteBox = document.getElementById('organometallicNoteBox');
+
+      if (totalNeutralE === 18) {
+        banner.className = 'rounded-xl p-4 border bg-emerald-500/10 border-emerald-500/35 text-emerald-950 dark:text-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        statusBadge.textContent = '✅ 18전자 규칙 만족 (폐각 안정 착물)';
+        statusBadge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 text-slate-950';
+        noteBox.innerHTML = `<strong>[18전자 포화 착물]</strong> 금속의 9개 원자가 오비탈(ns × 1, (n-1)d × 5, np × 3)이 모두 채워져 열역학적·속도론적으로 매우 안정합니다. 치환 반응 시 주로 리간드가 먼저 떨어져 16전자 중간체를 거치는 <strong>해리성(Dissociative, D) 메커니즘</strong>을 따릅니다.`;
+      } else if (totalNeutralE === 16 && [8, 9, 10].includes(groupNum)) {
+        banner.className = 'rounded-xl p-4 border bg-indigo-500/10 border-indigo-500/35 text-indigo-950 dark:text-indigo-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        statusBadge.textContent = '⚡ 16전자 사각평면 안정 착물 (촉매 활성종)';
+        statusBadge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-indigo-500 text-white';
+        noteBox.innerHTML = `<strong>[후기 전이금속 d⁸ 16전자 착물]</strong> Rh(I), Ir(I), Pd(II), Pt(II) 같은 8~10족 d⁸ 금속은 dx²-y² 오비탈 에너지가 매우 높아 <strong>16전자 사각평면 구조</strong>가 안정합니다. 비어 있는 pz 오비탈을 통해 <strong>산화적 첨가(Oxidative Addition)</strong>와 회합성(Associative) 치환을 쉽게 수행하여 균일계 촉매의 핵심이 됩니다.`;
+      } else if (totalNeutralE < 18) {
+        banner.className = 'rounded-xl p-4 border bg-amber-500/10 border-amber-500/35 text-amber-950 dark:text-amber-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        statusBadge.textContent = `⚠️ 배위 불포화 (${18 - totalNeutralE} e⁻ 부족)`;
+        statusBadge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-amber-500 text-slate-950';
+        noteBox.innerHTML = `<strong>[배위 불포화 착물]</strong> 18전자보다 ${18 - totalNeutralE}개의 전자가 부족합니다. 추가 리간드 배위(회합성 반응), 금속-금속 결합(이합체화, 예: Mn₂(CO)₁₀), 또는 입체적으로 매우 큰 리간드에 의한 속도론적 안정화가 필요합니다.`;
+      } else {
+        banner.className = 'rounded-xl p-4 border bg-rose-500/10 border-rose-500/35 text-rose-950 dark:text-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+        statusBadge.textContent = `🚫 18전자 초과 (${totalNeutralE - 18} e⁻ 과잉 — 불안정)`;
+        statusBadge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold bg-rose-500 text-white';
+        noteBox.innerHTML = `<strong>[18전자 초과 착물]</strong> 금속-리간드 반결합 오비탈(eg*)에 전자가 점유되어 결합이 약화됩니다. 쉽게 리간드를 해리하거나 산화되어 18전자 상태로 되돌아가려는 강한 경향을 보입니다.`;
+      }
+
+      // 비교 테이블 채우기
+      let tbodyHtml = `
+        <tr>
+          <td class="py-2 px-3 font-bold">${metalSym} 중심 금속</td>
+          <td class="py-2 px-3 text-center">${groupNum} e⁻ (${groupNum}족 원자가 전자)</td>
+          <td class="py-2 px-3 text-center">${metalIonicE} e⁻ (${metalSym}${oxState >= 0 ? oxState + '+' : oxState} 이온)</td>
+          <td class="py-2 px-3 text-slate-500">d-블록 전이금속</td>
+        </tr>
+      `;
+
+      Object.entries(counts).forEach(([k, cnt]) => {
+        const info = LIGANDS_18E_DB[k];
+        tbodyHtml += `
+          <tr>
+            <td class="py-2 px-3">${cnt} × ${info.label}</td>
+            <td class="py-2 px-3 text-center">${cnt} × ${info.neutralE} = ${cnt * info.neutralE} e⁻</td>
+            <td class="py-2 px-3 text-center">${cnt} × ${info.ionicE} = ${cnt * info.ionicE} e⁻</td>
+            <td class="py-2 px-3 text-slate-500">${info.type}</td>
+          </tr>
+        `;
+      });
+
+      if (totalCharge !== 0) {
+        tbodyHtml += `
+          <tr>
+            <td class="py-2 px-3">전체 전하 보정 (${chargeStr})</td>
+            <td class="py-2 px-3 text-center">${-totalCharge > 0 ? '+' + -totalCharge : -totalCharge} e⁻</td>
+            <td class="py-2 px-3 text-center">(금속 산화수에 반영됨)</td>
+            <td class="py-2 px-3 text-slate-500">이온 전하 보정</td>
+          </tr>
+        `;
+      }
+
+      document.getElementById('electronCountTableBody').innerHTML = tbodyHtml;
+      document.getElementById('electronCountTableFoot').innerHTML = `
+        <tr>
+          <td class="py-2.5 px-3">총 원자가 전자 합계</td>
+          <td class="py-2.5 px-3 text-center text-indigo-600 dark:text-indigo-400">${totalNeutralE} e⁻</td>
+          <td class="py-2.5 px-3 text-center text-cyan-600 dark:text-cyan-400">${totalIonicE} e⁻</td>
+          <td class="py-2.5 px-3 text-emerald-600 dark:text-emerald-400">두 계산법 결과 100% 일치</td>
+        </tr>
+      `;
+    }
+
+    // =========================================================================
+    // 4. 초기화 부트스트랩 (Window Onload)
+    // =========================================================================
+    window.onload = function () {
+      initSymmetry3D();
+      initOrbital3D();
+      updateCftState();
+      initIsomer3D();
+      init18ElectronLab();
+    };
+  </script>
+</body>
+</html>
