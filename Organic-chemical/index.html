@@ -1,0 +1,2792 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OrgoLab Pro 9e — 유기화학 전공 시뮬레이션 스튜디오</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Pretendard', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* 커스텀 스크롤바 및 슬라이더 스타일 */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: #334155;
+      outline: none;
+    }
+    html:not(.dark) input[type="range"] { background: #cbd5e1; }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #10b981;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    .chem-svg text { user-select: none; font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+  <!-- 상단 헤더 & 4대 실험실 네비게이션 -->
+  <header class="sticky top-0 z-40 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- 브랜드 로고 -->
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
+            <!-- 육각형 벤젠 고리 아이콘 -->
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <polygon points="12 2 20.66 7 20.66 17 12 22 3.34 17 3.34 7 12 2" />
+              <circle cx="12" cy="12" r="4.5" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight">OrgoLab Pro <span class="text-emerald-500">9e</span></h1>
+              <span class="hidden sm:inline-block text-[11px] font-mono px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">
+                McMurry Organic Chemistry
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">유기화학 전공 심화 인터랙티브 시뮬레이션 스튜디오</p>
+          </div>
+        </div>
+
+        <!-- 모바일 다크모드 버튼 -->
+        <button onclick="toggleTheme()" class="lg:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200" aria-label="테마 전환">
+          <span class="theme-icon text-sm">☀️ 라이트</span>
+        </button>
+      </div>
+
+      <!-- 4대 핵심 실험실 탭 + 데스크톱 다크모드 토글 -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-1 lg:pb-0">
+        <nav class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800" id="mainNav">
+          <button data-lab="1" onclick="switchLab(1)" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all bg-emerald-500 text-white shadow">
+            1. 입체화학 &amp; 형태 (Ch.3-5)
+          </button>
+          <button data-lab="2" onclick="switchLab(2)" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            2. 치환·제거 메커니즘 (Ch.6,11)
+          </button>
+          <button data-lab="3" onclick="switchLab(3)" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            3. 작용기 변환 &amp; 합성 (Ch.7-23)
+          </button>
+          <button data-lab="4" onclick="switchLab(4)" class="nav-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            4. IR &amp; ¹H NMR 분석실 (Ch.12-13)
+          </button>
+        </nav>
+
+        <button onclick="toggleTheme()" class="hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold transition">
+          <span class="theme-icon">☀️ 라이트</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 작업 공간 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- LAB 1: 입체화학 & 형태 이성질체 3D/2D 랩 (McMurry 3~5장)                -->
+    <!-- ===================================================================== -->
+    <section id="lab-1" class="lab-section space-y-6">
+      <!-- 서브 탭 전환 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div>
+          <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-500">Module 01 · Stereochemistry &amp; Conformational Analysis</span>
+          <h2 class="text-lg sm:text-xl font-bold mt-0.5">입체화학 &amp; 형태 이성질체 3D/2D 분석실</h2>
+        </div>
+        <div class="flex flex-wrap gap-1.5 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+          <button onclick="switchSubTab(1, 'A')" id="sub1-A" class="sub1-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 text-white">
+            1-A. 뉴먼 투영식 회전
+          </button>
+          <button onclick="switchSubTab(1, 'B')" id="sub1-B" class="sub1-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400">
+            1-B. 사이클로헥세인 의자 반전
+          </button>
+          <button onclick="switchSubTab(1, 'C')" id="sub1-C" class="sub1-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400">
+            1-C. 키랄 중심 R/S 판별기
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1-A: 뉴먼 투영식 이면각 회전 시뮬레이터 -->
+      <div id="lab1-panel-A" class="sub1-panel grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 좌측 컨트롤 패널 -->
+        <div class="lg:col-span-4 space-y-4 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div>
+            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1.5">대상 분자 선택 (Molecule)</label>
+            <select id="newmanMol" onchange="updateNewman()" class="w-full rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2.5 text-sm font-semibold focus:outline-none focus:border-emerald-500">
+              <option value="butane">뷰테인 (Butane, C2–C3 축)</option>
+              <option value="ethane">에테인 (Ethane, C1–C2 축)</option>
+              <option value="dce">1,2-다이클로로에테인 (1,2-Dichloroethane)</option>
+            </select>
+          </div>
+
+          <!-- 이면각 슬라이더 & 자동 재생 -->
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-600 dark:text-slate-300">이면각 (Dihedral Angle, φ)</span>
+              <span id="newmanAngleLabel" class="font-mono text-base font-extrabold text-emerald-500">180°</span>
+            </div>
+            <input type="range" id="newmanSlider" min="0" max="360" step="1" value="180" oninput="updateNewman()" class="w-full" />
+            <div class="flex items-center gap-2">
+              <button id="newmanPlayBtn" onclick="toggleNewmanPlay()" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow">
+                ▶ 360° 자동 회전 재생
+              </button>
+              <button onclick="setNewmanAngle(180)" class="py-2 px-3 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-semibold">
+                초기화
+              </button>
+            </div>
+          </div>
+
+          <!-- 주요 형태 원클릭 스냅 버튼 -->
+          <div>
+            <span class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-2">주요 형태 스냅 (Conformer Snap)</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="setNewmanAngle(180)" class="p-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-left transition">
+                <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">Anti (180°)</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">엇갈림 · 최저 에너지</div>
+              </button>
+              <button onclick="setNewmanAngle(60)" class="p-2.5 rounded-xl border border-sky-500/40 bg-sky-500/10 hover:bg-sky-500/20 text-left transition">
+                <div class="text-xs font-bold text-sky-600 dark:text-sky-400">Gauche (60° / 300°)</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">고쉬 엇갈림 · 입체 반발</div>
+              </button>
+              <button onclick="setNewmanAngle(120)" class="p-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-left transition">
+                <div class="text-xs font-bold text-amber-600 dark:text-amber-400">Eclipsed (120° / 240°)</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">가리움 · 비틀림 무리</div>
+              </button>
+              <button onclick="setNewmanAngle(0)" class="p-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-left transition">
+                <div class="text-xs font-bold text-rose-600 dark:text-rose-400">Syn-periplanar (0°)</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">완전 가리움 · 최고 장벽</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 정량적 무리(Strain) 분석 카드 -->
+          <div class="p-4 rounded-xl bg-slate-900 dark:bg-slate-950 text-slate-100 border border-slate-700 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs text-slate-400">현재 형태 분류</span>
+              <span id="newmanConfName" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Anti-periplanar (엇갈림)</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-1 text-center">
+              <div class="p-2 rounded-lg bg-slate-800/80">
+                <div class="text-[10px] text-slate-400">총 위치에너지</div>
+                <div id="newmanTotalE" class="font-mono text-sm font-bold text-emerald-400">0.0 kJ/mol</div>
+              </div>
+              <div class="p-2 rounded-lg bg-slate-800/80">
+                <div class="text-[10px] text-slate-400">비틀림 무리</div>
+                <div id="newmanTorsionE" class="font-mono text-sm font-bold text-amber-400">0.0 kJ/mol</div>
+              </div>
+              <div class="p-2 rounded-lg bg-slate-800/80">
+                <div class="text-[10px] text-slate-400">입체 무리</div>
+                <div id="newmanStericE" class="font-mono text-sm font-bold text-rose-400">0.0 kJ/mol</div>
+              </div>
+            </div>
+            <p id="newmanDesc" class="text-xs text-slate-300 leading-relaxed pt-1">
+              두 큰 치환기가 180° 정반대에 위치하여 비틀림 무리(Torsional strain)와 입체 무리(Steric strain)가 모두 0인 가장 안정한 형태입니다.
+            </p>
+          </div>
+        </div>
+
+        <!-- 우측 시각화: 뉴먼 투영식 SVG + 위치에너지 곡선 SVG -->
+        <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- 뉴먼 투영식 SVG -->
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col items-center justify-between">
+            <div class="w-full flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold">뉴먼 투영식 (Newman Projection)</h3>
+              <span class="text-[11px] font-mono text-slate-400">Front C2 · Back C3</span>
+            </div>
+            <svg id="newmanSvg" viewBox="0 0 320 320" class="w-full max-w-[300px] h-auto chem-svg"></svg>
+            <div class="w-full flex items-center justify-center gap-4 text-[11px] text-slate-500 dark:text-slate-400 mt-2">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span> 앞탄소 결합</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span> 뒷탄소 결합</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> 입체 반발</span>
+            </div>
+          </div>
+
+          <!-- 위치에너지 다이어그램 SVG -->
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+            <div class="w-full flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold">회전 위치에너지 곡선 (Potential Energy)</h3>
+              <span class="text-[11px] font-mono text-emerald-500">0° → 360°</span>
+            </div>
+            <svg id="newmanEnergySvg" viewBox="0 0 360 280" class="w-full h-auto chem-svg"></svg>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
+              <strong>McMurry Ch.3 핵심:</strong> 가려진(Eclipsed) 결합쌍 1개당 약 4.0 kJ/mol의 비틀림 무리가 발생하며, 메틸기끼리 겹치면(0°) 총 19 kJ/mol의 회전 장벽을 형성합니다.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 1-B: 사이클로헥세인 의자형 반전 & 1,3-이축 상호작용 분석기 -->
+      <div id="lab1-panel-B" class="sub1-panel hidden grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 치환기 설정 패널 -->
+        <div class="lg:col-span-5 space-y-4 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold">치환기 &amp; 입체 배열 설정 (C1 ~ C4)</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Up(쐐기선 ▲)과 Down(점선 ┄)은 반전 후에도 유지됩니다.</p>
+            </div>
+            <button onclick="resetChair()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700">
+              초기화
+            </button>
+          </div>
+
+          <div id="chairControls" class="space-y-2.5"></div>
+
+          <!-- 의자 반전 버튼 -->
+          <button onclick="flipChair()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 flex items-center justify-center gap-2 transition">
+            <span>⇄ 의자 반전 실행 (Ring Flip: Chair A ⇌ Chair B)</span>
+          </button>
+
+          <!-- 열역학 평형 계산 결과 -->
+          <div class="p-4 rounded-xl bg-slate-900 dark:bg-slate-950 text-slate-100 border border-slate-700 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">자유에너지 차이 (ΔG° = G_B − G_A)</span>
+              <span id="chairDeltaG" class="font-mono font-bold text-emerald-400">0.0 kJ/mol</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">평형 상수 (K_eq at 298 K, e^(-ΔG°/RT))</span>
+              <span id="chairKeq" class="font-mono font-bold text-sky-400">1.00</span>
+            </div>
+            <div class="pt-1">
+              <div class="flex justify-between text-[11px] font-bold mb-1">
+                <span class="text-emerald-400" id="chairRatioA">형태 A: 50.0%</span>
+                <span class="text-amber-400" id="chairRatioB">형태 B: 50.0%</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden flex">
+                <div id="chairBarA" class="bg-emerald-500 transition-all duration-300" style="width: 50%"></div>
+                <div id="chairBarB" class="bg-amber-500 transition-all duration-300" style="width: 50%"></div>
+              </div>
+            </div>
+            <p id="chairSummary" class="text-xs text-slate-300 leading-relaxed pt-1"></p>
+          </div>
+        </div>
+
+        <!-- 의자형 2종 비교 SVG 뷰어 -->
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold">의자형 형태 평형 비교 (Chair Conformer Equilibrium)</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">붉은 점선은 1,3-이축 상호작용(1,3-Diaxial Interaction) 입체 반발을 나타냅니다.</p>
+            </div>
+            <span id="chairActiveBadge" class="text-xs font-mono px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-500 font-bold">
+              현재 강조: 형태 A
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center my-auto">
+            <div id="chairCardA" class="p-3 rounded-2xl border-2 border-emerald-500 bg-slate-50/70 dark:bg-slate-950/70 transition-all">
+              <div class="flex justify-between items-center mb-1">
+                <span class="text-xs font-extrabold text-emerald-500">형태 A (Chair A)</span>
+                <span id="chairStrainA" class="text-[11px] font-mono text-slate-400">무리: 0.0 kJ/mol</span>
+              </div>
+              <svg id="chairSvgA" viewBox="0 0 280 230" class="w-full h-auto chem-svg"></svg>
+            </div>
+
+            <div id="chairCardB" class="p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/70 transition-all">
+              <div class="flex justify-between items-center mb-1">
+                <span class="text-xs font-extrabold text-amber-500">형태 B (Chair B · 반전됨)</span>
+                <span id="chairStrainB" class="text-[11px] font-mono text-slate-400">무리: 0.0 kJ/mol</span>
+              </div>
+              <svg id="chairSvgB" viewBox="0 0 280 230" class="w-full h-auto chem-svg"></svg>
+            </div>
+          </div>
+
+          <div class="mt-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300">
+            <strong>A-value 기준표 (kJ/mol):</strong> -H (0.0), -OH (4.2), -Cl (2.0), -Br (2.1), -CH₃ (7.6), -CH₂CH₃ (7.9), -CH(CH₃)₂ (9.2), -C(CH₃)₃ (22.8 · 사실상 적도위 고정)
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 1-C: 키랄 중심 R/S 배열 판별 시뮬레이터 -->
+      <div id="lab1-panel-C" class="sub1-panel hidden grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 space-y-4 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">키랄 중심 문제 선택 (Chiral Center)</h3>
+            <button onclick="randomRSProblem()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+              🎲 랜덤 출제
+            </button>
+          </div>
+
+          <select id="rsSelect" onchange="loadRSProblem(parseInt(this.value))" class="w-full rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2.5 text-sm font-semibold"></select>
+
+          <!-- 단계별 힌트 토글 -->
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold">Cahn-Ingold-Prelog (CIP) 단계별 가이드</span>
+              <button id="rsTogglePriorityBtn" onclick="toggleRSPriority()" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30">
+                👁️ CIP 우선순위 (1~4) 공개
+              </button>
+            </div>
+            <div id="rsPriorityList" class="hidden space-y-1.5 text-xs"></div>
+          </div>
+
+          <!-- 사용자 R/S 선택 버튼 -->
+          <div class="space-y-2">
+            <span class="block text-xs font-bold text-slate-500 dark:text-slate-400">이 입체중심의 절대 배열(Absolute Configuration)을 선택하세요:</span>
+            <div class="grid grid-cols-2 gap-3">
+              <button onclick="checkRSAnswer('R')" class="py-3.5 rounded-xl border-2 border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500 hover:text-white font-extrabold text-base transition">
+                (R) 배열 <span class="block text-[11px] font-normal opacity-80">Rectus (시계 방향)</span>
+              </button>
+              <button onclick="checkRSAnswer('S')" class="py-3.5 rounded-xl border-2 border-indigo-500/40 bg-indigo-500/10 hover:bg-indigo-500 hover:text-white font-extrabold text-base transition">
+                (S) 배열 <span class="block text-[11px] font-normal opacity-80">Sinister (반시계 방향)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 채점 및 해설 박스 -->
+          <div id="rsFeedback" class="hidden p-4 rounded-xl border text-xs leading-relaxed"></div>
+        </div>
+
+        <!-- 사면체 쐐기/점선 구조 SVG -->
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col items-center justify-between">
+          <div class="w-full flex items-center justify-between">
+            <div>
+              <h3 id="rsTitle" class="text-base font-bold">문제 1: (R)-2-브로모뷰테인</h3>
+              <p id="rsFormula" class="text-xs font-mono text-slate-400">C₄H₉Br</p>
+            </div>
+            <span id="rsLowestBadge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500">
+              4순위 그룹 위치 확인
+            </span>
+          </div>
+
+          <svg id="rsSvg" viewBox="0 0 380 300" class="w-full max-w-[380px] h-auto chem-svg my-2"></svg>
+
+          <div class="w-full p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-800 dark:text-amber-300">
+            <strong>💡 판별 팁:</strong> 우선순위 4번(가장 낮은 원자번호) 그룹이 <strong>점선(뒤쪽)</strong>에 있으면 1→2→3 회전 방향 그대로(시계=R, 반시계=S) 읽고, <strong>쐐기선(앞쪽)</strong>에 있으면 결과를 반대로 뒤집습니다!
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- LAB 2: 치환·제거 반응 메커니즘 & 에너지 도표 랩 (McMurry 6, 11장)     -->
+    <!-- ===================================================================== -->
+    <section id="lab-2" class="lab-section hidden space-y-6">
+      <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-sky-500">Module 02 · Substitution &amp; Elimination Reactions</span>
+          <h2 class="text-lg sm:text-xl font-bold mt-0.5">S<sub>N</sub>2 / E2 / S<sub>N</sub>1 / E1 경쟁 반응 &amp; 메커니즘 랩</h2>
+        </div>
+        <span class="text-xs font-mono px-3 py-1 rounded-xl bg-sky-500/10 text-sky-500 border border-sky-500/30">
+          McMurry Ch.6 &amp; Ch.11
+        </span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 좌측 반응 조건 설정기 -->
+        <div class="lg:col-span-4 space-y-4 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div>
+            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1.5">1. 할로젠화 알킬 기질 (Alkyl Halide Substrate)</label>
+            <select id="rxnSubstrate" onchange="updateReactionLab()" class="w-full rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2.5 text-sm font-semibold">
+              <option value="methyl">메틸 할라이드 (CH₃Br · 0°)</option>
+              <option value="primary">1차 (1° · 1-Bromopropane)</option>
+              <option value="secondary" selected>2차 (2° · 2-Bromobutane)</option>
+              <option value="tertiary">3차 (3° · tert-Butyl bromide)</option>
+              <option value="benzylic">벤질릭 2차 (1-Bromo-1-phenylethane)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1.5">2. 시약 · 친핵체 / 염기 (Reagent: Nu⁻ / Base)</label>
+            <select id="rxnReagent" onchange="updateReactionLab()" class="w-full rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2.5 text-sm font-semibold">
+              <option value="naoh">NaOH (강한 염기 / 강한 친핵체)</option>
+              <option value="naoet" selected>NaOEt (강한 염기 / 비입체장애 친핵체)</option>
+              <option value="kotbu">KOtBu (입체장애 강염기 · Bulky Base)</option>
+              <option value="nacn">NaCN / NaN₃ (약염기 / 우수한 친핵체)</option>
+              <option value="nash">NaSH / NaSR (약염기 / 매우 강한 친핵체)</option>
+              <option value="solvolysis">H₂O / EtOH, 가열 (약염기 · 약한 친핵체)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1.5">3. 용매 조건 (Solvent Effect)</label>
+            <select id="rxnSolvent" onchange="updateReactionLab()" class="w-full rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2.5 text-sm font-semibold">
+              <option value="aprotic" selected>극성 비양성자성 (DMSO, Acetone, DMF)</option>
+              <option value="protic">극성 양성자성 (EtOH, MeOH, H₂O)</option>
+            </select>
+          </div>
+
+          <!-- 4대 경로 경쟁 비율 막대 게이지 -->
+          <div class="p-4 rounded-xl bg-slate-900 dark:bg-slate-950 text-slate-100 border border-slate-700 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-400">경로 경쟁 예측 분포</span>
+              <span id="rxnMajorBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950">주반응: E2</span>
+            </div>
+
+            <div class="space-y-2 text-xs">
+              <div>
+                <div class="flex justify-between mb-0.5"><span class="font-bold text-emerald-400">S<sub>N</sub>2 (이분자 친핵성 치환)</span><span id="pctSN2" class="font-mono">0%</span></div>
+                <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden"><div id="barSN2" class="h-full bg-emerald-500 transition-all duration-300" style="width:0%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-0.5"><span class="font-bold text-sky-400">E2 (이분자 제거)</span><span id="pctE2" class="font-mono">0%</span></div>
+                <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden"><div id="barE2" class="h-full bg-sky-500 transition-all duration-300" style="width:0%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-0.5"><span class="font-bold text-amber-400">S<sub>N</sub>1 (일분자 친핵성 치환)</span><span id="pctSN1" class="font-mono">0%</span></div>
+                <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden"><div id="barSN1" class="h-full bg-amber-500 transition-all duration-300" style="width:0%"></div></div>
+              </div>
+              <div>
+                <div class="flex justify-between mb-0.5"><span class="font-bold text-rose-400">E1 (일분자 제거)</span><span id="pctE1" class="font-mono">0%</span></div>
+                <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden"><div id="barE1" class="h-full bg-rose-500 transition-all duration-300" style="width:0%"></div></div>
+              </div>
+            </div>
+
+            <p id="rxnRationale" class="text-xs text-slate-300 leading-relaxed pt-1 border-t border-slate-800"></p>
+          </div>
+        </div>
+
+        <!-- 우측 메커니즘 스텝 뷰어 + 에너지 도표 -->
+        <div class="lg:col-span-8 space-y-6">
+          <!-- 단계별 굽은 화살표 메커니즘 스텝 뷰어 -->
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 id="mechTitle" class="text-base font-bold">굽은 화살표 메커니즘 (Curved-Arrow Mechanism)</h3>
+                <p id="mechSubtitle" class="text-xs text-slate-500 dark:text-slate-400">전자쌍의 이동 경로와 입체선택성/위치선택성을 확인하세요.</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="setMechStep(0)" id="stepBtn0" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-white">Step 1</button>
+                <button onclick="setMechStep(1)" id="stepBtn1" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-500">Step 2</button>
+                <button onclick="playMechSteps()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">▶ 단계 재생</button>
+              </div>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-3">
+              <svg id="mechSvg" viewBox="0 0 640 210" class="w-full h-auto chem-svg"></svg>
+            </div>
+            <div id="mechStepDesc" class="mt-3 p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-xs text-slate-700 dark:text-sky-200 font-medium"></div>
+          </div>
+
+          <!-- 반응 좌표 에너지 도표 SVG -->
+          <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold">반응 좌표 에너지 도표 (Reaction Coordinate Energy Diagram)</h3>
+              <span id="energyDiagramType" class="text-xs font-mono text-emerald-500 font-bold">1단계 협동 반응 (Concerted · 1 TS)</span>
+            </div>
+            <svg id="rxnEnergySvg" viewBox="0 0 640 220" class="w-full h-auto chem-svg"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- LAB 3: 작용기 변환 & 합성 로드맵 시뮬레이터 (McMurry 7~9, 16, 19~23장)   -->
+    <!-- ===================================================================== -->
+    <section id="lab-3" class="lab-section hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div>
+          <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-500">Module 03 · Functional Group Transformations &amp; Synthesis</span>
+          <h2 class="text-lg sm:text-xl font-bold mt-0.5">작용기 변환 &amp; 합성 로드맵 시뮬레이터</h2>
+        </div>
+        <div class="flex flex-wrap gap-1.5 bg-slate-100 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+          <button onclick="switchSubTab(3, 'A')" id="sub3-A" class="sub3-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950">
+            3-A. 알켄 친전자성 첨가
+          </button>
+          <button onclick="switchSubTab(3, 'B')" id="sub3-B" class="sub3-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400">
+            3-B. 벤젠 EAS 지향성
+          </button>
+          <button onclick="switchSubTab(3, 'C')" id="sub3-C" class="sub3-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400">
+            3-C. 카보닐 변환 &amp; 축합
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 3-A: 알켄 친전자성 첨가 반응기 -->
+      <div id="lab3-panel-A" class="sub3-panel grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 space-y-4 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div>
+            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1.5">기준 기질 (Alkene Substrate)</label>
+            <div class="p-3 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm font-bold">
+              1-메틸사이클로헥센 (1-Methylcyclohexene)
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1.5">첨가 시약 선택 (10종 핵심 반응)</label>
+            <select id="alkeneReagent" onchange="updateAlkene()" class="w-full rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2.5 text-sm font-semibold">
+              <option value="hbr">1. HBr (할로젠화 수소 첨가)</option>
+              <option value="hbr_roor">2. HBr + ROOR (과산화물 라디칼 첨가)</option>
+              <option value="h3o">3. H₃O⁺ / H₂O, H₂SO₄ (산 촉매 수화)</option>
+              <option value="bh3">4. ① BH₃·THF  ② H₂O₂, OH⁻ (수소화붕소 첨가-산화)</option>
+              <option value="hg">5. ① Hg(OAc)₂, H₂O  ② NaBH₄ (옥시수은화-탈수은화)</option>
+              <option value="br2">6. Br₂ / CCl₄ (할로젠 첨가)</option>
+              <option value="oso4">7. ① OsO₄  ② NMO / NaHSO₃ (Syn 다이하이드록시화)</option>
+              <option value="mcpba">8. mCPBA (에폭시화 반응)</option>
+              <option value="o3">9. ① O₃  ② DMS (가오존 분해 · Ozonolysis)</option>
+              <option value="h2">10. H₂ / Pd-C (촉매 수소화 반응)</option>
+            </select>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900 dark:bg-slate-950 text-slate-100 border border-slate-700 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">위치선택성 (Regioselectivity)</span>
+              <span id="alkeneRegio" class="font-bold text-emerald-400">Markovnikov</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">입체선택성 (Stereoselectivity)</span>
+              <span id="alkeneStereo" class="font-bold text-sky-400">Syn + Anti 혼합</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">거울상 이성질체 쌍 (Enantiomers)</span>
+              <span id="alkeneEnant" class="font-bold text-amber-400">비키랄 단일 생성물</span>
+            </div>
+            <p id="alkeneMechNote" class="text-xs text-slate-300 leading-relaxed pt-2 border-t border-slate-800"></p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-base font-bold">반응 도식 및 입체화학적 생성물 구조 (Product Structure)</h3>
+            <span id="alkeneProductName" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-500">1-Bromo-1-methylcyclohexane</span>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 my-auto">
+            <svg id="alkeneSvg" viewBox="0 0 640 250" class="w-full h-auto chem-svg"></svg>
+          </div>
+          <div id="alkeneSummaryBox" class="mt-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-slate-700 dark:text-emerald-200"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3-B: 벤젠 친전자성 방향족 치환(EAS) 지향성 & 반응성 시뮬레이터 -->
+      <div id="lab3-panel-B" class="sub3-panel hidden grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 space-y-4 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div>
+            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1.5">1. 기존 치환기 (Substituent, -Y)</label>
+            <select id="easGroup" onchange="updateEAS()" class="w-full rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2.5 text-sm font-semibold">
+              <option value="oh">-OH (페놀 · 강한 활성화)</option>
+              <option value="nh2">-NH₂ (아닐린 · 강한 활성화)</option>
+              <option value="och3">-OCH₃ (아니솔 · 강한 활성화)</option>
+              <option value="ch3" selected>-CH₃ (톨루엔 · 약한 활성화)</option>
+              <option value="cl">-Cl (클로로벤젠 · 약한 비활성화)</option>
+              <option value="br">-Br (브로모벤젠 · 약한 비활성화)</option>
+              <option value="coch3">-COCH₃ (아세토페논 · 중간 비활성화)</option>
+              <option value="cn">-CN (벤조나이트릴 · 강한 비활성화)</option>
+              <option value="so3h">-SO₃H (벤젠설폰산 · 강한 비활성화)</option>
+              <option value="no2">-NO₂ (나이트로벤젠 · 강한 비활성화)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1.5">2. 친전자체 시약 (Electrophile, E⁺)</label>
+            <select id="easReagent" onchange="updateEAS()" class="w-full rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2.5 text-sm font-semibold">
+              <option value="nitration">HNO₃ / H₂SO₄ (나이트로화 · -NO₂)</option>
+              <option value="bromination">Br₂ / FeBr₃ (브로민화 · -Br)</option>
+              <option value="alkylation">CH₃Cl / AlCl₃ (Friedel-Crafts 알킬화)</option>
+              <option value="acylation">CH₃COCl / AlCl₃ (Friedel-Crafts 아실화)</option>
+            </select>
+          </div>
+
+          <!-- 경고 배너 (Friedel-Crafts 제한 등) -->
+          <div id="easWarning" class="hidden p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-700 dark:text-rose-200 leading-relaxed"></div>
+
+          <!-- 효과 분석 카드 -->
+          <div class="p-4 rounded-xl bg-slate-900 dark:bg-slate-950 text-slate-100 border border-slate-700 space-y-2.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">반응성 등급</span>
+              <span id="easActivity" class="font-bold text-emerald-400">약한 활성화기</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">지향성 (Orientation)</span>
+              <span id="easDirecting" class="font-bold text-sky-400">Ortho / Para 지향성</span>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="text-slate-400">전자 효과 우세</span>
+              <span id="easElectronic" class="font-mono text-amber-300">유발 효과(+I) &amp; 초공액</span>
+            </div>
+            <p id="easExplanation" class="text-xs text-slate-300 leading-relaxed pt-2 border-t border-slate-800"></p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-base font-bold">Ortho / Meta / Para 이성질체 생성 분포 (%)</h3>
+            <span class="text-xs font-mono text-slate-400">Arenium Ion (σ-Complex) 안정성</span>
+          </div>
+
+          <div class="bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 p-4">
+            <svg id="easSvg" viewBox="0 0 640 230" class="w-full h-auto chem-svg"></svg>
+          </div>
+
+          <!-- O/M/P 분포 바 -->
+          <div class="grid grid-cols-3 gap-3 mt-4">
+            <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-center">
+              <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">Ortho (1,2-)</div>
+              <div id="easPctO" class="font-mono text-lg font-extrabold mt-0.5">63%</div>
+            </div>
+            <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-center">
+              <div class="text-xs font-bold text-amber-600 dark:text-amber-400">Meta (1,3-)</div>
+              <div id="easPctM" class="font-mono text-lg font-extrabold mt-0.5">3%</div>
+            </div>
+            <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-center">
+              <div class="text-xs font-bold text-sky-600 dark:text-sky-400">Para (1,4-)</div>
+              <div id="easPctP" class="font-mono text-lg font-extrabold mt-0.5">34%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3-C: 카보닐(C=O) 작용기 변환 & 축합 반응 탐색기 -->
+      <div id="lab3-panel-C" class="sub3-panel hidden grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 space-y-4 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div>
+            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1.5">1. 카보닐 출발 물질 (Carbonyl Substrate)</label>
+            <select id="carbSubstrate" onchange="updateCarbonyl()" class="w-full rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2.5 text-sm font-semibold">
+              <option value="aldehyde">알데하이드 (Propanal, R-CHO)</option>
+              <option value="ketone">케톤 (Acetone, R₂C=O)</option>
+              <option value="acid">카복실산 (Propanoic acid, R-COOH)</option>
+              <option value="ester">에스터 (Ethyl acetate, R-COOR')</option>
+              <option value="acyl">산염화물 (Acetyl chloride, R-COCl)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 uppercase mb-1.5">2. 반응 시약 (Reagent)</label>
+            <select id="carbReagent" onchange="updateCarbonyl()" class="w-full rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2.5 text-sm font-semibold">
+              <option value="nabh4">NaBH₄ / MeOH (온화한 수소화물 환원)</option>
+              <option value="lialh4">① LiAlH₄  ② H₃O⁺ (강력한 환원)</option>
+              <option value="dibal">① DIBAL-H (-78°C)  ② H₂O (부분 환원)</option>
+              <option value="grignard">① CH₃MgBr (과량)  ② H₃O⁺ (Grignard 첨가)</option>
+              <option value="pcc">PCC / CH₂Cl₂ (무수 산화)</option>
+              <option value="jones">Jones 시약 (CrO₃, H₂SO₄, H₂O)</option>
+              <option value="aldol">NaOH / H₂O 또는 LDA (Aldol 축합)</option>
+              <option value="claisen">① NaOEt / EtOH  ② H₃O⁺ (Claisen 축합)</option>
+            </select>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-900 dark:bg-slate-950 text-slate-100 border border-slate-700 space-y-2">
+            <div class="text-xs text-slate-400">반응 유형 (Reaction Type)</div>
+            <div id="carbType" class="text-sm font-bold text-amber-400">친핵성 첨가 (Nucleophilic Addition)</div>
+            <p id="carbDesc" class="text-xs text-slate-300 leading-relaxed pt-1"></p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-base font-bold">카보닐 반응 경로 &amp; 핵심 중간체 도식</h3>
+            <span id="carbProductTag" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-500">1° 알코올 생성</span>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-950 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 my-auto">
+            <svg id="carbSvg" viewBox="0 0 640 240" class="w-full h-auto chem-svg"></svg>
+          </div>
+          <div id="carbMechTip" class="mt-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-slate-700 dark:text-amber-200"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- LAB 4: 분광학 구조 결정 랩: IR & 1H NMR 분석실 (McMurry 12~13장)       -->
+    <!-- ===================================================================== -->
+    <section id="lab-4" class="lab-section hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div>
+          <span class="text-[11px] font-mono font-bold uppercase tracking-wider text-violet-500">Module 04 · Structure Determination (IR &amp; ¹H NMR)</span>
+          <h2 class="text-lg sm:text-xl font-bold mt-0.5">분광학 구조 결정 랩: 적외선(IR) &amp; 양성자 핵자기공명(¹H NMR)</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="specSampleSelect" onchange="loadSpectrumSample(this.value)" class="rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-bold"></select>
+          <button onclick="randomUnknownSample()" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold shadow transition">
+            🕵️ 미지 시료 랜덤 출제
+          </button>
+        </div>
+      </div>
+
+      <!-- 상단 분자식 & 불포화도(IHD) 계산 패널 -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="text-xs text-slate-500 dark:text-slate-400">분자식 (Molecular Formula)</div>
+          <div id="specFormula" class="font-mono text-2xl font-extrabold text-violet-500 mt-1">C₂H₆O</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="text-xs text-slate-500 dark:text-slate-400">불포화도 (IHD = C + 1 − H/2)</div>
+          <div id="specIHD" class="font-mono text-2xl font-extrabold text-emerald-500 mt-1">0</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm md:col-span-2">
+          <div class="text-xs text-slate-500 dark:text-slate-400">불포화도 구조적 해석 (Structural Clues)</div>
+          <div id="specIHDHint" class="text-xs sm:text-sm font-semibold mt-1.5 text-slate-700 dark:text-slate-200">
+            IHD = 0: 고리나 다중결합이 없는 완전 포화 비고리형 분자입니다.
+          </div>
+        </div>
+      </div>
+
+      <!-- IR & 1H NMR 인터랙티브 차트 2단 그리드 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- IR 스펙트럼 차트 -->
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold">적외선 스펙트럼 (IR Spectrum · 4000–500 cm⁻¹)</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">주요 흡수 밴드를 클릭하거나 마우스를 올려 신축 진동을 확인하세요.</p>
+            </div>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-rose-500/10 text-rose-500 font-bold">% Transmittance</span>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+            <svg id="irSvg" viewBox="0 0 540 240" class="w-full h-auto chem-svg"></svg>
+          </div>
+          <div id="irTooltipBox" class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-slate-700 dark:text-rose-200">
+            피크 위에 마우스를 올리거나 클릭하면 해당 파수(cm⁻¹)의 작용기 진동 모드가 표시됩니다.
+          </div>
+        </div>
+
+        <!-- 1H NMR 스펙트럼 차트 -->
+        <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold">¹H NMR 스펙트럼 (0 – 12 ppm, CDCl₃)</h3>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">신호 피크를 클릭하면 n+1 분열 패턴 확대와 이웃 수소 수를 분석합니다.</p>
+            </div>
+            <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-sky-500/10 text-sky-500 font-bold">Chemical Shift (δ)</span>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 p-2">
+            <svg id="nmrSvg" viewBox="0 0 540 240" class="w-full h-auto chem-svg"></svg>
+          </div>
+          <div id="nmrZoomBox" class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-xs text-slate-700 dark:text-sky-200">
+            NMR 피크를 클릭하면 적분비(Integration), 다중도(Multiplicity), n+1 규칙 해설이 표시됩니다.
+          </div>
+        </div>
+      </div>
+
+      <!-- 구조 추론 퀴즈 패널 (4개 후보 분자 SVG) -->
+      <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-bold">구조 추론 퀴즈: 위 스펙트럼에 해당하는 미지 시료의 구조는?</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">분자식, 불포화도(IHD), IR 작용기 밴드, ¹H NMR 분열 패턴과 적분비를 종합해 선택하세요.</p>
+          </div>
+          <span id="specQuizStatus" class="text-xs font-bold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">
+            후보 선택 대기 중
+          </span>
+        </div>
+
+        <div id="specCandidatesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+        <div id="specExplanationBox" class="hidden p-4 rounded-xl border text-xs leading-relaxed"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-4 px-6 text-center text-xs text-slate-500 dark:text-slate-400">
+    OrgoLab Pro 9e · Based on John McMurry, <em>Organic Chemistry</em>, 9th Edition · Interactive Molecular Simulation Studio
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT 시뮬레이션 엔진                                              -->
+  <!-- ======================================================================= -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 0. 공통 UI 및 네비게이션 상태 관리
+    // -------------------------------------------------------------------------
+    function toggleTheme() {
+      const html = document.documentElement;
+      html.classList.toggle('dark');
+      const isDark = html.classList.contains('dark');
+      document.querySelectorAll('.theme-icon').forEach((el) => {
+        el.textContent = isDark ? '☀️ 라이트' : '🌙 다크';
+      });
+      // SVG 재렌더링
+      updateNewman();
+      renderChairs();
+      renderRSSvg();
+      updateReactionLab();
+      updateAlkene();
+      updateEAS();
+      updateCarbonyl();
+      renderSpectra();
+    }
+
+    function switchLab(num) {
+      document.querySelectorAll('.lab-section').forEach((sec) => sec.classList.add('hidden'));
+      document.getElementById(`lab-${num}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const isTarget = parseInt(btn.dataset.lab) === num;
+        btn.className = isTarget
+          ? 'nav-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all bg-emerald-500 text-white shadow'
+          : 'nav-btn px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+      });
+    }
+
+    function switchSubTab(labNum, tabKey) {
+      document.querySelectorAll(`.sub${labNum}-panel`).forEach((p) => {
+        p.classList.add('hidden');
+        p.classList.remove('grid');
+      });
+      const target = document.getElementById(`lab${labNum}-panel-${tabKey}`);
+      target.classList.remove('hidden');
+      target.classList.add('grid');
+
+      const activeColor = labNum === 1 ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-slate-950';
+      document.querySelectorAll(`.sub${labNum}-btn`).forEach((btn) => {
+        const isTarget = btn.id === `sub${labNum}-${tabKey}`;
+        btn.className = isTarget
+          ? `sub${labNum}-btn px-3 py-1.5 rounded-lg text-xs font-semibold ${activeColor}`
+          : `sub${labNum}-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400`;
+      });
+
+      if (labNum === 1 && tabKey === 'B') renderChairs();
+      if (labNum === 1 && tabKey === 'C') renderRSSvg();
+      if (labNum === 3 && tabKey === 'B') updateEAS();
+      if (labNum === 3 && tabKey === 'C') updateCarbonyl();
+    }
+
+    function isDarkMode() {
+      return document.documentElement.classList.contains('dark');
+    }
+
+    // -------------------------------------------------------------------------
+    // 1-A. 뉴먼 투영식(Newman Projection) 이면각 회전 시뮬레이터
+    // -------------------------------------------------------------------------
+    let newmanTimer = null;
+
+    const NEWMAN_DATA = {
+      butane: {
+        frontTop: 'CH₃', frontL: 'H', frontR: 'H',
+        backTop: 'CH₃', backL: 'H', backR: 'H',
+        bigColor: '#10b981',
+        // 푸리에 급수 근사: V1=14.2, V2=-3.2, V3=14.6 (Anti=0, Gauche=3.8, Eclipsed=16.0, Syn=19.0 kJ/mol)
+        calcEnergy(deg) {
+          const rad = (deg * Math.PI) / 180;
+          // Anti가 180°가 되도록 cos(phi) 기준 설정 (phi=0이 Syn)
+          const total = 9.5 + 7.6 * Math.cos(rad) + 1.9 * Math.cos(2 * rad) + 0.0 * Math.cos(3 * rad);
+          // 정확한 McMurry 수치 보정 보간
+          const e = 0.5 * 14.0 * (1 + Math.cos(3 * rad)) + 0.5 * 3.8 * (1 + Math.cos(rad)) + 1.2 * Math.pow((1 + Math.cos(rad)) / 2, 3);
+          const torsion = 0.5 * 12.0 * (1 + Math.cos(3 * rad));
+          const steric = Math.max(0, e - torsion);
+          return { total: +e.toFixed(1), torsion: +torsion.toFixed(1), steric: +steric.toFixed(1) };
+        }
+      },
+      ethane: {
+        frontTop: 'H', frontL: 'H', frontR: 'H',
+        backTop: 'H', backL: 'H', backR: 'H',
+        bigColor: '#38bdf8',
+        calcEnergy(deg) {
+          const rad = (deg * Math.PI) / 180;
+          const torsion = 6.0 * (1 + Math.cos(3 * rad));
+          return { total: +torsion.toFixed(1), torsion: +torsion.toFixed(1), steric: 0.0 };
+        }
+      },
+      dce: {
+        frontTop: 'Cl', frontL: 'H', frontR: 'H',
+        backTop: 'Cl', backL: 'H', backR: 'H',
+        bigColor: '#f59e0b',
+        calcEnergy(deg) {
+          const rad = (deg * Math.PI) / 180;
+          const torsion = 6.0 * (1 + Math.cos(3 * rad));
+          const steric = 5.0 * (1 + Math.cos(rad)) + 3.0 * Math.pow((1 + Math.cos(rad)) / 2, 2);
+          const total = torsion + steric;
+          return { total: +total.toFixed(1), torsion: +torsion.toFixed(1), steric: +steric.toFixed(1) };
+        }
+      }
+    };
+
+    function setNewmanAngle(deg) {
+      document.getElementById('newmanSlider').value = deg;
+      updateNewman();
+    }
+
+    function toggleNewmanPlay() {
+      const btn = document.getElementById('newmanPlayBtn');
+      if (newmanTimer) {
+        clearInterval(newmanTimer);
+        newmanTimer = null;
+        btn.textContent = '▶ 360° 자동 회전 재생';
+      } else {
+        btn.textContent = '⏸ 회전 일시정지';
+        newmanTimer = setInterval(() => {
+          const slider = document.getElementById('newmanSlider');
+          let next = (parseInt(slider.value) + 2) % 361;
+          slider.value = next;
+          updateNewman();
+        }, 35);
+      }
+    }
+
+    function updateNewman() {
+      const molKey = document.getElementById('newmanMol').value;
+      const angle = parseInt(document.getElementById('newmanSlider').value);
+      document.getElementById('newmanAngleLabel').textContent = `${angle}°`;
+
+      const data = NEWMAN_DATA[molKey];
+      const { total, torsion, steric } = data.calcEnergy(angle);
+
+      document.getElementById('newmanTotalE').textContent = `${total.toFixed(1)} kJ/mol`;
+      document.getElementById('newmanTorsionE').textContent = `${torsion.toFixed(1)} kJ/mol`;
+      document.getElementById('newmanStericE').textContent = `${steric.toFixed(1)} kJ/mol`;
+
+      // 형태 이름 및 설명
+      const norm = ((angle % 360) + 360) % 360;
+      const confBadge = document.getElementById('newmanConfName');
+      const descEl = document.getElementById('newmanDesc');
+
+      if (molKey === 'ethane') {
+        if (norm % 120 === 60 || Math.abs((norm % 120) - 60) < 12) {
+          confBadge.textContent = 'Staggered (엇갈림 형태)';
+          confBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+          descEl.textContent = 'C-H 결합들이 60° 간격으로 엇갈려 결합 전자쌍 간 반발(비틀림 무리)이 최소화된 가장 안정한 형태입니다.';
+        } else if (norm % 120 < 12 || norm % 120 > 108) {
+          confBadge.textContent = 'Eclipsed (가리움 형태)';
+          confBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+          descEl.textContent = '앞탄소와 뒷탄소의 C-H 결합이 0°로 겹쳐 3쌍의 가리움 상호작용(3 × 4.0 = 12 kJ/mol)이 발생합니다.';
+        } else {
+          confBadge.textContent = 'Skew (비틀림 중간 형태)';
+          confBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-200';
+          descEl.textContent = '엇갈림과 가리움 사이의 중간 이면각으로 부분적인 비틀림 무리가 존재합니다.';
+        }
+      } else {
+        if (Math.abs(norm - 180) <= 10) {
+          confBadge.textContent = 'Anti (180° · 최저 에너지)';
+          confBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+          descEl.textContent = `두 벌키 그룹(${data.frontTop})이 180° 정반대에 배치되어 비틀림 무리와 입체 반발이 모두 없는 가장 안정한 형태입니다.`;
+        } else if (Math.abs(norm - 60) <= 10 || Math.abs(norm - 300) <= 10) {
+          confBadge.textContent = 'Gauche (60°/300° · 고쉬 엇갈림)';
+          confBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300';
+          descEl.textContent = `결합은 엇갈려 비틀림 무리는 없지만, 두 ${data.frontTop} 그룹이 60°로 인접해 반데르발스 입체 반발(Gauche interaction)이 발생합니다.`;
+        } else if (norm <= 10 || norm >= 350) {
+          confBadge.textContent = 'Syn-periplanar (0° · 최고 에너지)';
+          confBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300';
+          descEl.textContent = `두 ${data.frontTop} 그룹이 정면으로 겹쳐 막대한 입체 반발과 비틀림 무리가 동시에 작용하는 최고 에너지 전이상태입니다.`;
+        } else if (Math.abs(norm - 120) <= 10 || Math.abs(norm - 240) <= 10) {
+          confBadge.textContent = 'Eclipsed (120°/240° · 가리움)';
+          confBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+          descEl.textContent = `${data.frontTop} 그룹과 H 원자가 서로 가려져 높은 비틀림 무리 및 입체 무리를 가집니다.`;
+        } else {
+          confBadge.textContent = `Skew 형태 (${norm}°)`;
+          confBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-200';
+          descEl.textContent = '이면각 변화에 따라 비틀림 무리와 반데르발스 반발력이 연속적으로 변하고 있습니다.';
+        }
+      }
+
+      renderNewmanSvg(data, angle);
+      renderNewmanEnergySvg(molKey, angle);
+    }
+
+    function renderNewmanSvg(data, angle) {
+      const svg = document.getElementById('newmanSvg');
+      const dark = isDarkMode();
+      const cx = 160, cy = 160, rCircle = 54, rFront = 88, rBack = 116;
+      const strokeMain = dark ? '#e2e8f0' : '#1e293b';
+      const backColor = '#38bdf8';
+      const frontColor = '#10b981';
+
+      // 앞탄소 고정 각도: 위(0° -> -90° SVG), 우하(+120°), 좌하(+240°)
+      const frontAngles = [-90, 30, 150];
+      const frontLabels = [data.frontTop, data.frontR, data.frontL];
+
+      // 뒷탄소 회전 각도: -90 + angle
+      const backAngles = [-90 + angle, 30 + angle, 150 + angle];
+      const backLabels = [data.backTop, data.backR, data.backL];
+
+      let html = `
+        <defs>
+          <radialGradient id="stericGlow">
+            <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.55" />
+            <stop offset="100%" stop-color="#f43f5e" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <!-- 뒷탄소 원 -->
+        <circle cx="${cx}" cy="${cy}" r="${rCircle}" fill="${dark ? '#0f172a' : '#f8fafc'}" stroke="${strokeMain}" stroke-width="3" />
+      `;
+
+      // 뒷탄소 결합선 (원 테두리에서 바깥으로)
+      backAngles.forEach((deg, idx) => {
+        const rad = (deg * Math.PI) / 180;
+        const x1 = cx + rCircle * Math.cos(rad);
+        const y1 = cy + rCircle * Math.sin(rad);
+        const x2 = cx + rBack * Math.cos(rad);
+        const y2 = cy + rBack * Math.sin(rad);
+        const lx = cx + (rBack + 20) * Math.cos(rad);
+        const ly = cy + (rBack + 20) * Math.sin(rad) + 5;
+        const isBig = backLabels[idx] !== 'H';
+
+        html += `
+          <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isBig ? data.bigColor : backColor}" stroke-width="${isBig ? 4.5 : 3}" stroke-linecap="round" />
+          <text x="${lx}" y="${ly}" text-anchor="middle" font-size="${isBig ? 15 : 13}" font-weight="${isBig ? '800' : '600'}" fill="${isBig ? data.bigColor : backColor}">${backLabels[idx]}</text>
+        `;
+      });
+
+      // 입체 반발 하이라이트 (뷰테인/DCE에서 두 큰 치환기 각도 차가 70° 미만일 때)
+      const diff = Math.min(angle % 360, 360 - (angle % 360));
+      if (data.frontTop !== 'H' && diff <= 70) {
+        const fRad = (-90 * Math.PI) / 180;
+        const bRad = ((-90 + angle) * Math.PI) / 180;
+        const fx = cx + (rFront + 14) * Math.cos(fRad);
+        const fy = cy + (rFront + 14) * Math.sin(fRad);
+        const bx = cx + (rBack + 14) * Math.cos(bRad);
+        const by = cy + (rBack + 14) * Math.sin(bRad);
+        const mx = (fx + bx) / 2;
+        const my = (fy + by) / 2;
+        const glowR = diff < 20 ? 34 : 24;
+        html += `<circle cx="${mx}" cy="${my}" r="${glowR}" fill="url(#stericGlow)" />`;
+      }
+
+      // 앞탄소 결합선 (중심점에서 바깥으로)
+      frontAngles.forEach((deg, idx) => {
+        const rad = (deg * Math.PI) / 180;
+        const x2 = cx + rFront * Math.cos(rad);
+        const y2 = cy + rFront * Math.sin(rad);
+        const lx = cx + (rFront + 18) * Math.cos(rad);
+        const ly = cy + (rFront + 18) * Math.sin(rad) + 5;
+        const isBig = frontLabels[idx] !== 'H';
+
+        html += `
+          <line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="${isBig ? data.bigColor : frontColor}" stroke-width="${isBig ? 5 : 3.5}" stroke-linecap="round" />
+          <text x="${lx}" y="${ly}" text-anchor="middle" font-size="${isBig ? 15 : 13}" font-weight="${isBig ? '800' : '600'}" fill="${isBig ? data.bigColor : frontColor}">${frontLabels[idx]}</text>
+        `;
+      });
+
+      // 앞탄소 중심점
+      html += `<circle cx="${cx}" cy="${cy}" r="5" fill="${strokeMain}" />`;
+
+      // 이면각 표시 호
+      html += `<text x="14" y="24" font-size="11" font-weight="700" fill="#94a3b8">φ = ${angle}°</text>`;
+      svg.innerHTML = html;
+    }
+
+    function renderNewmanEnergySvg(molKey, currentAngle) {
+      const svg = document.getElementById('newmanEnergySvg');
+      const dark = isDarkMode();
+      const axisColor = dark ? '#475569' : '#94a3b8';
+      const textColor = dark ? '#cbd5e1' : '#334155';
+      const padL = 44, padR = 20, padT = 24, padB = 38;
+      const w = 360 - padL - padR;
+      const h = 280 - padT - padB;
+      const maxE = 22;
+
+      const data = NEWMAN_DATA[molKey];
+      let points = [];
+      for (let d = 0; d <= 360; d += 3) {
+        const e = data.calcEnergy(d).total;
+        const x = padL + (d / 360) * w;
+        const y = padT + h - (e / maxE) * h;
+        points.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      }
+
+      const curE = data.calcEnergy(currentAngle).total;
+      const cx = padL + (currentAngle / 360) * w;
+      const cy = padT + h - (curE / maxE) * h;
+
+      let gridHtml = '';
+      [0, 5, 10, 15, 20].forEach((val) => {
+        const gy = padT + h - (val / maxE) * h;
+        gridHtml += `
+          <line x1="${padL}" y1="${gy}" x2="${padL + w}" y2="${gy}" stroke="${axisColor}" stroke-opacity="0.25" stroke-dasharray="3,3" />
+          <text x="${padL - 8}" y="${gy + 4}" text-anchor="end" font-size="10" fill="${textColor}">${val}</text>
+        `;
+      });
+
+      [0, 60, 120, 180, 240, 300, 360].forEach((deg) => {
+        const gx = padL + (deg / 360) * w;
+        gridHtml += `
+          <line x1="${gx}" y1="${padT}" x2="${gx}" y2="${padT + h}" stroke="${axisColor}" stroke-opacity="0.2" />
+          <text x="${gx}" y="${padT + h + 16}" text-anchor="middle" font-size="10" fill="${textColor}">${deg}°</text>
+        `;
+      });
+
+      svg.innerHTML = `
+        ${gridHtml}
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + h}" stroke="${axisColor}" stroke-width="1.5" />
+        <line x1="${padL}" y1="${padT + h}" x2="${padL + w}" y2="${padT + h}" stroke="${axisColor}" stroke-width="1.5" />
+        <text x="12" y="${padT + h / 2}" transform="rotate(-90 12 ${padT + h / 2})" text-anchor="middle" font-size="10" font-weight="700" fill="${textColor}">위치에너지 (kJ/mol)</text>
+        <text x="${padL + w / 2}" y="${280 - 6}" text-anchor="middle" font-size="10" font-weight="700" fill="${textColor}">이면각 Dihedral Angle (φ)</text>
+
+        <!-- 에너지 곡선 -->
+        <polyline fill="none" stroke="#10b981" stroke-width="3" points="${points.join(' ')}" />
+
+        <!-- 현재 각도 수직 가이드 및 마커 -->
+        <line x1="${cx}" y1="${padT}" x2="${cx}" y2="${padT + h}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,3" />
+        <circle cx="${cx}" cy="${cy}" r="6" fill="#f59e0b" stroke="#ffffff" stroke-width="2" />
+        <rect x="${Math.min(cx - 26, 285)}" y="${Math.max(cy - 24, 6)}" width="54" height="17" rx="5" fill="#0f172a" />
+        <text x="${Math.min(cx + 1, 312)}" y="${Math.max(cy - 12, 18)}" text-anchor="middle" font-size="10" font-weight="700" fill="#fbbf24">${curE} kJ</text>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 1-B. 사이클로헥세인 의자 반전(Chair Flip) & 1,3-이축 상호작용 분석기
+    // -------------------------------------------------------------------------
+    const A_VALUES = {
+      'H': { label: '-H (수소)', val: 0.0 },
+      'Cl': { label: '-Cl (클로로)', val: 2.0 },
+      'Br': { label: '-Br (브로모)', val: 2.1 },
+      'OH': { label: '-OH (하이드록실)', val: 4.2 },
+      'CH3': { label: '-CH₃ (메틸)', val: 7.6 },
+      'Et': { label: '-CH₂CH₃ (에틸)', val: 7.9 },
+      'iPr': { label: '-CH(CH₃)₂ (아이소프로필)', val: 9.2 },
+      'tBu': { label: '-C(CH₃)₃ (tert-뷰틸)', val: 22.8 }
+    };
+
+    // C1: Up=Axial(A), Down=Equatorial(A)
+    // C2: Up=Equatorial(A), Down=Axial(A)
+    // C3: Up=Axial(A), Down=Equatorial(A)
+    // C4: Up=Equatorial(A), Down=Axial(A)
+    let chairState = {
+      flipped: false,
+      subs: [
+        { carbon: 1, group: 'CH3', dir: 'up' },
+        { carbon: 2, group: 'H', dir: 'down' },
+        { carbon: 3, group: 'CH3', dir: 'up' },
+        { carbon: 4, group: 'H', dir: 'down' }
+      ]
+    };
+
+    function initChairControls() {
+      const container = document.getElementById('chairControls');
+      container.innerHTML = chairState.subs.map((s, idx) => {
+        const opts = Object.entries(A_VALUES).map(([k, v]) =>
+          `<option value="${k}" ${s.group === k ? 'selected' : ''}>${v.label} (${v.val} kJ)</option>`
+        ).join('');
+        return `
+          <div class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+            <span class="w-9 text-xs font-mono font-extrabold text-emerald-500">C${s.carbon}</span>
+            <select onchange="updateChairSub(${idx}, 'group', this.value)" class="flex-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2 py-1.5 text-xs font-semibold">
+              ${opts}
+            </select>
+            <select onchange="updateChairSub(${idx}, 'dir', this.value)" class="w-28 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2 py-1.5 text-xs font-bold">
+              <option value="up" ${s.dir === 'up' ? 'selected' : ''}>▲ Up (쐐기)</option>
+              <option value="down" ${s.dir === 'down' ? 'selected' : ''}>┄ Down (점선)</option>
+            </select>
+          </div>
+        `;
+      }).join('');
+      renderChairs();
+    }
+
+    function updateChairSub(idx, field, value) {
+      chairState.subs[idx][field] = value;
+      renderChairs();
+    }
+
+    function resetChair() {
+      chairState = {
+        flipped: false,
+        subs: [
+          { carbon: 1, group: 'CH3', dir: 'up' },
+          { carbon: 2, group: 'H', dir: 'down' },
+          { carbon: 3, group: 'CH3', dir: 'up' },
+          { carbon: 4, group: 'H', dir: 'down' }
+        ]
+      };
+      initChairControls();
+    }
+
+    function flipChair() {
+      chairState.flipped = !chairState.flipped;
+      renderChairs();
+    }
+
+    // 형태 A에서 각 탄소의 Up 방향이 Axial인지 판별 (C1, C3는 Up=Axial; C2, C4는 Up=Equatorial)
+    function isAxialInA(carbon, dir) {
+      const upIsAxial = (carbon % 2 === 1);
+      return dir === 'up' ? upIsAxial : !upIsAxial;
+    }
+
+    function renderChairs() {
+      let strainA = 0;
+      let strainB = 0;
+
+      chairState.subs.forEach((s) => {
+        const aVal = A_VALUES[s.group].val;
+        const axA = isAxialInA(s.carbon, s.dir);
+        if (axA) strainA += aVal;
+        else strainB += aVal;
+      });
+
+      // cis-1,3-이축(같은 면에 두 치환기가 동시에 축방향일 때) 추가 반발 보정 (+3.7 kJ/mol)
+      const c1 = chairState.subs[0];
+      const c3 = chairState.subs[2];
+      if (c1.group !== 'H' && c3.group !== 'H' && c1.dir === c3.dir) {
+        if (isAxialInA(1, c1.dir)) strainA += 3.7;
+        else strainB += 3.7;
+      }
+
+      const deltaG = +(strainB - strainA).toFixed(2); // G_B - G_A
+      const RT = 8.314 * 298.15 / 1000; // 2.479 kJ/mol
+      const keq = Math.exp(-deltaG / RT);
+      const pctB = (keq / (1 + keq)) * 100;
+      const pctA = 100 - pctB;
+
+      document.getElementById('chairStrainA').textContent = `무리: ${strainA.toFixed(1)} kJ/mol`;
+      document.getElementById('chairStrainB').textContent = `무리: ${strainB.toFixed(1)} kJ/mol`;
+      document.getElementById('chairDeltaG').textContent = `${deltaG > 0 ? '+' : ''}${deltaG.toFixed(2)} kJ/mol`;
+      document.getElementById('chairKeq').textContent = keq >= 100 ? keq.toExponential(2) : keq.toFixed(2);
+      document.getElementById('chairRatioA').textContent = `형태 A: ${pctA.toFixed(1)}%`;
+      document.getElementById('chairRatioB').textContent = `형태 B: ${pctB.toFixed(1)}%`;
+      document.getElementById('chairBarA').style.width = `${pctA}%`;
+      document.getElementById('chairBarB').style.width = `${pctB}%`;
+
+      const summary = document.getElementById('chairSummary');
+      if (Math.abs(deltaG) < 0.05) {
+        summary.textContent = '두 의자 형태의 입체 무리가 동일하여 298 K에서 50% : 50% 비율로 평형을 이룹니다.';
+      } else if (deltaG > 0) {
+        summary.textContent = `부피가 큰 치환기가 적도위(Equatorial)에 놓이는 형태 A가 ${deltaG.toFixed(1)} kJ/mol 더 안정하여 평형에서 우세(${pctA.toFixed(1)}%)합니다.`;
+      } else {
+        summary.textContent = `의자 반전 후 치환기가 적도위(Equatorial)로 이동한 형태 B가 ${Math.abs(deltaG).toFixed(1)} kJ/mol 더 안정하여 평형에서 우세(${pctB.toFixed(1)}%)합니다.`;
+      }
+
+      // 강조 카드 스타일 전환
+      const cardA = document.getElementById('chairCardA');
+      const cardB = document.getElementById('chairCardB');
+      const badge = document.getElementById('chairActiveBadge');
+      if (!chairState.flipped) {
+        cardA.className = 'p-3 rounded-2xl border-2 border-emerald-500 bg-slate-50/70 dark:bg-slate-950/70 transition-all';
+        cardB.className = 'p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/70 transition-all opacity-80';
+        badge.textContent = '현재 활성: 형태 A (기준)';
+      } else {
+        cardA.className = 'p-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/70 transition-all opacity-80';
+        cardB.className = 'p-3 rounded-2xl border-2 border-amber-500 bg-slate-50/70 dark:bg-slate-950/70 transition-all';
+        badge.textContent = '현재 활성: 형태 B (의자 반전됨)';
+      }
+
+      drawSingleChairSvg('chairSvgA', false);
+      drawSingleChairSvg('chairSvgB', true);
+    }
+
+    function drawSingleChairSvg(svgId, isFlipped) {
+      const svg = document.getElementById(svgId);
+      const dark = isDarkMode();
+      const ringColor = dark ? '#e2e8f0' : '#1e293b';
+
+      // 고리 꼭짓점 좌표 (C1: 우측 상단, C2: 우측 하단, C3: 중앙 하단, C4: 좌측 하단, C5: 좌측 상단, C6: 중앙 상단)
+      const pts = !isFlipped
+        ? {
+            1: [215, 92],
+            2: [195, 148],
+            3: [125, 162],
+            4: [65, 138],
+            5: [85, 82],
+            6: [155, 68]
+          }
+        : {
+            1: [215, 138],
+            2: [195, 82],
+            3: [125, 68],
+            4: [65, 92],
+            5: [85, 148],
+            6: [155, 162]
+          };
+
+      let html = `
+        <polygon points="${pts[1][0]},${pts[1][1]} ${pts[2][0]},${pts[2][1]} ${pts[3][0]},${pts[3][1]} ${pts[4][0]},${pts[4][1]} ${pts[5][0]},${pts[5][1]} ${pts[6][0]},${pts[6][1]}"
+          fill="none" stroke="${ringColor}" stroke-width="3" stroke-linejoin="round" />
+      `;
+
+      // C1 ~ C4 치환기 그리기
+      chairState.subs.forEach((s) => {
+        const [x, y] = pts[s.carbon];
+        const axInA = isAxialInA(s.carbon, s.dir);
+        const isAx = isFlipped ? !axInA : axInA;
+        const isUp = s.dir === 'up';
+
+        let bx, by;
+        if (isAx) {
+          bx = x;
+          by = isUp ? y - 38 : y + 38;
+        } else {
+          const dx = s.carbon <= 2 ? 34 : -34;
+          const dy = isUp ? -14 : 14;
+          bx = x + dx;
+          by = y + dy;
+        }
+
+        const isSubstituted = s.group !== 'H';
+        const bondColor = !isSubstituted ? '#64748b' : isAx ? '#f43f5e' : '#10b981';
+        const labelText = s.group === 'H' ? 'H' : s.group;
+
+        // 1,3-이축 상호작용 점선 표시 (비수소 치환기가 Axial일 때)
+        if (isSubstituted && isAx) {
+          html += `<line x1="${bx}" y1="${by}" x2="${140}" y2="${isUp ? 42 : 188}" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="3,3" />`;
+        }
+
+        html += `
+          <line x1="${x}" y1="${y}" x2="${bx}" y2="${by}" stroke="${bondColor}" stroke-width="${isSubstituted ? 3 : 1.8}" />
+          <text x="${bx + (bx > x ? 8 : bx < x ? -8 : 0)}" y="${by + (by < y ? -5 : 13)}" text-anchor="middle" font-size="${isSubstituted ? 12 : 10}" font-weight="800" fill="${bondColor}">
+            ${labelText}${isSubstituted ? (isAx ? '(ax)' : '(eq)') : ''}
+          </text>
+          <text x="${x}" y="${y + (isUp ? 13 : -6)}" text-anchor="middle" font-size="9" fill="#94a3b8">C${s.carbon}</text>
+        `;
+      });
+
+      svg.innerHTML = html;
+    }
+
+    // -------------------------------------------------------------------------
+    // 1-C. 키랄 중심 R/S 배열 판별 시뮬레이터 (CIP 우선순위 규칙)
+    // -------------------------------------------------------------------------
+    const RS_PROBLEMS = [
+      {
+        title: '(R)-2-브로모뷰테인 (2-Bromobutane)',
+        formula: 'C₄H₉Br',
+        answer: 'R',
+        lowestPos: 'dash', // 'dash' (뒤쪽 점선) | 'wedge' (앞쪽 쐐기)
+        // [Top(plane), Right(plane), Wedge(front), Dash(back)]
+        groups: [
+          { label: '-Br', priority: 1, reason: '원자번호 35 (Br) — 최고 우선순위' },
+          { label: '-CH₂CH₃', priority: 2, reason: 'C 원자에 (C,H,H) 결합 — 메틸기보다 높음' },
+          { label: '-CH₃', priority: 3, reason: 'C 원자에 (H,H,H) 결합' },
+          { label: '-H', priority: 4, reason: '원자번호 1 (H) — 최하위 우선순위 (점선 위치)' }
+        ],
+        explanation: '4순위(-H)가 이미 뒤쪽(점선)에 놓여 있습니다. 1(-Br) → 2(-CH₂CH₃) → 3(-CH₃) 순서로 연결하면 시계 방향(Clockwise)이므로 (R) 배열입니다.'
+      },
+      {
+        title: '(S)-락트산 (Lactic acid)',
+        formula: 'C₃H₆O₃',
+        answer: 'S',
+        lowestPos: 'dash',
+        groups: [
+          { label: '-OH', priority: 1, reason: '원자번호 8 (O) — C(원자번호 6)보다 높음' },
+          { label: '-CH₃', priority: 3, reason: 'C 원자에 (H,H,H) 결합' },
+          { label: '-COOH', priority: 2, reason: 'C 원자에 (O,O,O) 이중·단일 결합으로 간주' },
+          { label: '-H', priority: 4, reason: '원자번호 1 (H) — 최하위 우선순위 (점선 위치)' }
+        ],
+        explanation: '4순위(-H)가 뒤쪽(점선)에 있고, 1(-OH) → 2(-COOH) → 3(-CH₃) 연결 방향이 반시계 방향(Counterclockwise)이므로 (S) 배열입니다.'
+      },
+      {
+        title: '(S)-알라닌 (L-Alanine · 자연계 아미노산)',
+        formula: 'C₃H₇NO₂',
+        answer: 'S',
+        lowestPos: 'wedge', // 4순위가 쐐기선(앞쪽)에 위치!
+        groups: [
+          { label: '-NH₂', priority: 1, reason: '원자번호 7 (N) — 최고 우선순위' },
+          { label: '-COOH', priority: 2, reason: 'C 원자에 (O,O,O) 결합' },
+          { label: '-H', priority: 4, reason: '원자번호 1 (H) — 앞쪽(쐐기선)에 위치!' },
+          { label: '-CH₃', priority: 3, reason: 'C 원자에 (H,H,H) 결합' }
+        ],
+        explanation: '주의! 4순위(-H)가 앞쪽(쐐기선)에 나와 있습니다. 1(-NH₂) → 2(-COOH) → 3(-CH₃)가 겉보기에 시계 방향(R)으로 보이지만, 4순위가 앞쪽에 있으므로 반전하여 (S) 배열입니다.'
+      },
+      {
+        title: '(R)-글리세르알데하이드 (Glyceraldehyde)',
+        formula: 'C₃H₆O₃',
+        answer: 'R',
+        lowestPos: 'dash',
+        groups: [
+          { label: '-OH', priority: 1, reason: '원자번호 8 (O) 직접 결합' },
+          { label: '-CHO', priority: 2, reason: 'C 원자에 (O,O,H) 결합' },
+          { label: '-CH₂OH', priority: 3, reason: 'C 원자에 (O,H,H) 결합' },
+          { label: '-H', priority: 4, reason: '원자번호 1 (H) — 뒤쪽(점선) 위치' }
+        ],
+        explanation: '-CHO는 (O,O,H), -CH₂OH는 (O,H,H)와 결합하므로 -CHO가 2순위입니다. 4순위가 점선에 있고 1→2→3이 시계 방향이므로 (R) 배열입니다.'
+      },
+      {
+        title: '(R)-2-클로로-2-플루오로에탄올',
+        formula: 'C₂H₄ClFO',
+        answer: 'R',
+        lowestPos: 'wedge',
+        groups: [
+          { label: '-Cl', priority: 1, reason: '원자번호 17 (Cl) — 최고 우선순위' },
+          { label: '-CH₂OH', priority: 3, reason: '원자번호 6 (C) — F(9)보다 낮음' },
+          { label: '-CH₃', priority: 4, reason: 'C(H,H,H) — -CH₂OH보다 낮은 4순위(쐐기선)' },
+          { label: '-F', priority: 2, reason: '원자번호 9 (F) — 2순위' }
+        ],
+        explanation: '원자번호 비교: Cl(17) > F(9) > C(6). 두 탄소 중 -CH₂OH(3순위)가 -CH₃(4순위)보다 높습니다. 4순위가 쐐기선(앞쪽)에 있으므로 겉보기 반시계 방향을 반전해 (R)입니다.'
+      },
+      {
+        title: '(S)-1-브로모-1-클로로에테인',
+        formula: 'C₂H₄BrCl',
+        answer: 'S',
+        lowestPos: 'dash',
+        groups: [
+          { label: '-Br', priority: 1, reason: '원자번호 35 (Br)' },
+          { label: '-CH₃', priority: 3, reason: '원자번호 6 (C)' },
+          { label: '-Cl', priority: 2, reason: '원자번호 17 (Cl)' },
+          { label: '-H', priority: 4, reason: '원자번호 1 (H) — 점선 위치' }
+        ],
+        explanation: '1(-Br) → 2(-Cl) → 3(-CH₃) 방향이 반시계 방향이며 4순위(-H)가 뒤쪽 점선에 있으므로 (S) 배열입니다.'
+      }
+    ];
+
+    let currentRSIndex = 0;
+    let showRSPriority = false;
+
+    function initRSProblems() {
+      const sel = document.getElementById('rsSelect');
+      sel.innerHTML = RS_PROBLEMS.map((p, i) => `<option value="${i}">문제 ${i + 1}: ${p.title}</option>`).join('');
+      loadRSProblem(0);
+    }
+
+    function loadRSProblem(idx) {
+      currentRSIndex = idx;
+      showRSPriority = false;
+      document.getElementById('rsSelect').value = idx;
+      const prob = RS_PROBLEMS[idx];
+      document.getElementById('rsTitle').textContent = `문제 ${idx + 1}: 미지 키랄 화합물`;
+      document.getElementById('rsFormula').textContent = `분자식: ${prob.formula}`;
+      document.getElementById('rsLowestBadge').textContent =
+        prob.lowestPos === 'dash' ? '4순위 위치: 뒤쪽 (점선)' : '4순위 위치: 앞쪽 (쐐기선 ⚠️)';
+      document.getElementById('rsPriorityList').classList.add('hidden');
+      document.getElementById('rsFeedback').classList.add('hidden');
+      renderRSSvg();
+    }
+
+    function randomRSProblem() {
+      let next = Math.floor(Math.random() * RS_PROBLEMS.length);
+      if (next === currentRSIndex) next = (next + 1) % RS_PROBLEMS.length;
+      loadRSProblem(next);
+    }
+
+    function toggleRSPriority() {
+      showRSPriority = !showRSPriority;
+      const prob = RS_PROBLEMS[currentRSIndex];
+      const list = document.getElementById('rsPriorityList');
+      if (showRSPriority) {
+        const sorted = [...prob.groups].sort((a, b) => a.priority - b.priority);
+        list.innerHTML = sorted.map((g) => `
+          <div class="flex items-center justify-between p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+            <span class="font-bold text-emerald-500">우선순위 ${g.priority}: ${g.label}</span>
+            <span class="text-slate-500 dark:text-slate-400 text-[11px]">${g.reason}</span>
+          </div>
+        `).join('');
+        list.classList.remove('hidden');
+      } else {
+        list.classList.add('hidden');
+      }
+      renderRSSvg();
+    }
+
+    function checkRSAnswer(choice) {
+      const prob = RS_PROBLEMS[currentRSIndex];
+      const fb = document.getElementById('rsFeedback');
+      const isCorrect = choice === prob.answer;
+      document.getElementById('rsTitle').textContent = `정답: ${prob.title}`;
+      showRSPriority = true;
+      toggleRSPriority();
+      showRSPriority = true;
+      renderRSSvg(true);
+
+      fb.className = isCorrect
+        ? 'p-4 rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200 text-xs leading-relaxed'
+        : 'p-4 rounded-xl border border-rose-500/40 bg-rose-500/15 text-rose-800 dark:text-rose-200 text-xs leading-relaxed';
+      fb.innerHTML = `<strong>${isCorrect ? '🎉 정답입니다!' : `❌ 오답입니다 (정답: (${prob.answer}) 배열)`}</strong><br/>${prob.explanation}`;
+      fb.classList.remove('hidden');
+    }
+
+    function renderRSSvg(showArc = false) {
+      const svg = document.getElementById('rsSvg');
+      const dark = isDarkMode();
+      const prob = RS_PROBLEMS[currentRSIndex];
+      const stroke = dark ? '#e2e8f0' : '#1e293b';
+      const cx = 190, cy = 150;
+
+      // 4개 꼭짓점 좌표: [0: Top, 1: Left-Down, 2: Right-Down Wedge, 3: Right-Up Dash]
+      const coords = [
+        { x: cx, y: cy - 82, type: 'plane' },
+        { x: cx - 78, y: cy + 45, type: 'plane' },
+        { x: cx + 68, y: cy + 56, type: 'wedge' },
+        { x: cx + 74, y: cy - 34, type: 'dash' }
+      ];
+
+      let html = '';
+
+      // 결합 그리기
+      coords.forEach((c) => {
+        if (c.type === 'plane') {
+          html += `<line x1="${cx}" y1="${cy}" x2="${c.x}" y2="${c.y}" stroke="${stroke}" stroke-width="3.5" stroke-linecap="round" />`;
+        } else if (c.type === 'wedge') {
+          const dx = c.x - cx, dy = c.y - cy;
+          const nx = -dy * 0.11, ny = dx * 0.11;
+          html += `<polygon points="${cx},${cy} ${c.x + nx},${c.y + ny} ${c.x - nx},${c.y - ny}" fill="${stroke}" />`;
+        } else {
+          // 점선 결합
+          for (let i = 1; i <= 6; i++) {
+            const t = i / 6;
+            const px = cx + (c.x - cx) * t;
+            const py = cy + (c.y - cy) * t;
+            const w = 2 + t * 7;
+            const dx = c.x - cx, dy = c.y - cy;
+            const len = Math.hypot(dx, dy);
+            const ux = (-dy / len) * w, uy = (dx / len) * w;
+            html += `<line x1="${px - ux}" y1="${py - uy}" x2="${px + ux}" y2="${py + uy}" stroke="${stroke}" stroke-width="2.5" />`;
+          }
+        }
+      });
+
+      // 회전 방향 호 표시 (정답 확인 시)
+      if (showArc) {
+        const isClock = prob.answer === 'R' ? prob.lowestPos === 'dash' : prob.lowestPos === 'wedge';
+        html += `
+          <circle cx="${cx}" cy="${cy}" r="42" fill="none" stroke="#10b981" stroke-width="2.5" stroke-dasharray="6,4" />
+          <text x="${cx}" y="26" text-anchor="middle" font-size="12" font-weight="800" fill="#10b981">
+            1 → 2 → 3 시각적 회전: ${isClock ? '시계 방향 (↻)' : '반시계 방향 (↺)'} ⇒ 최종 (${prob.answer})
+          </text>
+        `;
+      }
+
+      // 중심 키랄 탄소
+      html += `
+        <circle cx="${cx}" cy="${cy}" r="12" fill="#10b981" />
+        <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">C*</text>
+      `;
+
+      // 치환기 라벨 & CIP 배지
+      prob.groups.forEach((g, idx) => {
+        const c = coords[idx];
+        const lx = c.x + (c.x > cx ? 28 : c.x < cx ? -28 : 0);
+        const ly = c.y + (c.y > cy ? 18 : -12);
+        html += `<text x="${lx}" y="${ly}" text-anchor="middle" font-size="14" font-weight="800" fill="${stroke}">${g.label}</text>`;
+
+        if (showRSPriority) {
+          const badgeColor = g.priority === 4 ? '#f43f5e' : '#0284c7';
+          html += `
+            <circle cx="${lx + 26}" cy="${ly - 14}" r="10" fill="${badgeColor}" />
+            <text x="${lx + 26}" y="${ly - 10}" text-anchor="middle" font-size="11" font-weight="800" fill="#ffffff">${g.priority}</text>
+          `;
+        }
+      });
+
+      svg.innerHTML = html;
+    }
+
+    // -------------------------------------------------------------------------
+    // 2. 치환·제거 반응 메커니즘 & 에너지 도표 랩 (McMurry 6, 11장)
+    // -------------------------------------------------------------------------
+    let currentMechStep = 0;
+    let currentMajorRxn = 'E2';
+
+    function updateReactionLab() {
+      const sub = document.getElementById('rxnSubstrate').value;
+      const reag = document.getElementById('rxnReagent').value;
+      const solv = document.getElementById('rxnSolvent').value;
+
+      let sn2 = 0, e2 = 0, sn1 = 0, e1 = 0;
+      let rationale = '';
+
+      if (sub === 'methyl') {
+        if (reag === 'solvolysis') {
+          sn2 = 95; e2 = 0; sn1 = 5; e1 = 0;
+          rationale = '메틸 할라이드는 β-수소가 없어 제거 반응(E2/E1)이 불가능하고, 1차 탄소양이온조차 형성되지 않아 극도로 느린 SN2만 진행됩니다.';
+        } else {
+          sn2 = 100; e2 = 0; sn1 = 0; e1 = 0;
+          rationale = '입체 장애가 전혀 없는 메틸 기질(CH₃Br)은 β-수소가 없으므로 시약 종류와 무관하게 100% SN2 후면 공격으로 진행됩니다.';
+        }
+      } else if (sub === 'primary') {
+        if (reag === 'kotbu') {
+          sn2 = 15; e2 = 85; sn1 = 0; e1 = 0;
+          rationale = '1차 기질이지만 입체 장애가 큰 강염기(KOtBu)는 친핵성 공격이 막혀 β-수소를 떼어내는 E2(Hofmann 알켄)가 주반응이 됩니다.';
+        } else if (reag === 'solvolysis') {
+          sn2 = 80; e2 = 10; sn1 = 5; e1 = 5;
+          rationale = '불안정한 1차 탄소양이온은 거의 생성되지 않으므로 가열 조건에서 느린 SN2 가용매 분해가 우세합니다.';
+        } else {
+          sn2 = solv === 'aprotic' ? 95 : 88;
+          e2 = 100 - sn2;
+          rationale = '입체 장애가 적은 1차 할로젠화 알킬에 비장애 친핵체/염기를 사용하면 SN2 치환 반응이 압도적으로 빠릅니다.';
+        }
+      } else if (sub === 'secondary') {
+        if (reag === 'nacn' || reag === 'nash') {
+          sn2 = solv === 'aprotic' ? 92 : 78;
+          e2 = 100 - sn2;
+          rationale = 'CN⁻, SH⁻는 염기도는 약하고 편극도가 큰 우수한 친핵체이므로 2차 기질에서도 제거보다 SN2(입체 반전)가 우세합니다.';
+        } else if (reag === 'naoh' || reag === 'naoet' || reag === 'kotbu') {
+          e2 = reag === 'kotbu' ? 96 : 82;
+          sn2 = 100 - e2;
+          rationale = '2차 기질 + 강염기(OH⁻, EtO⁻, tBuO⁻) 조합에서는 입체 장애로 인해 SN2보다 E2 제거(Zaitsev/Hofmann)가 주반응이 됩니다.';
+        } else {
+          sn1 = 65; e1 = 35;
+          rationale = '약염기·약한 친핵체(H₂O/EtOH)와 극성 양성자성 용매에서는 이탈기가 먼저 떨어져 2차 탄소양이온을 거치는 SN1/E1이 경쟁합니다.';
+        }
+      } else if (sub === 'tertiary') {
+        if (reag === 'solvolysis') {
+          sn1 = 72; e1 = 28;
+          rationale = '3차 기질 + 약한 친핵성 양성자성 용매에서는 안정한 3차 탄소양이온 중간체를 거치는 SN1(라세미화) 및 E1 반응이 진행됩니다.';
+        } else {
+          sn2 = 0; e2 = 98; sn1 = 1; e1 = 1;
+          rationale = '3차 탄소는 후면 공격이 입체적으로 완전히 차단되어 SN2가 불가능하며, 강염기 존재 하에 1단계 E2 제거 반응이 일어납니다.';
+        }
+      } else if (sub === 'benzylic') {
+        if (reag === 'solvolysis') {
+          sn1 = 78; e1 = 22;
+          rationale = '벤질릭 탄소양이온은 벤젠 고리의 공명 안정화 덕분에 매우 안정하므로 극성 양성자성 용매에서 SN1이 빠르게 일어납니다.';
+        } else if (reag === 'kotbu') {
+          sn2 = 10; e2 = 90;
+          rationale = '입체 장애가 큰 강염기 KOtBu는 벤질릭 기질에서도 E2 제거를 통해 스타이렌(Styrene) 유도체를 생성합니다.';
+        } else {
+          sn2 = solv === 'aprotic' ? 88 : 70;
+          e2 = 100 - sn2;
+          rationale = '벤질릭 탄소는 π 오비탈이 SN2 전이상태를 안정화하므로 강한 친핵체 조건에서 SN2 치환 반응이 매우 빠르게 진행됩니다.';
+        }
+      }
+
+      const map = { SN2: sn2, E2: e2, SN1: sn1, E1: e1 };
+      currentMajorRxn = Object.entries(map).sort((a, b) => b[1] - a[1])[0][0];
+
+      document.getElementById('pctSN2').textContent = `${sn2}%`;
+      document.getElementById('barSN2').style.width = `${sn2}%`;
+      document.getElementById('pctE2').textContent = `${e2}%`;
+      document.getElementById('barE2').style.width = `${e2}%`;
+      document.getElementById('pctSN1').textContent = `${sn1}%`;
+      document.getElementById('barSN1').style.width = `${sn1}%`;
+      document.getElementById('pctE1').textContent = `${e1}%`;
+      document.getElementById('barE1').style.width = `${e1}%`;
+      document.getElementById('rxnMajorBadge').textContent = `주반응: ${currentMajorRxn}`;
+      document.getElementById('rxnRationale').textContent = rationale;
+
+      currentMechStep = 0;
+      renderMechanismSvg();
+      renderRxnEnergySvg();
+    }
+
+    function setMechStep(step) {
+      currentMechStep = step;
+      renderMechanismSvg();
+    }
+
+    function playMechSteps() {
+      setMechStep(0);
+      setTimeout(() => setMechStep(1), 1100);
+    }
+
+    function renderMechanismSvg() {
+      const svg = document.getElementById('mechSvg');
+      const dark = isDarkMode();
+      const stroke = dark ? '#e2e8f0' : '#1e293b';
+      const stepBtn0 = document.getElementById('stepBtn0');
+      const stepBtn1 = document.getElementById('stepBtn1');
+      const descBox = document.getElementById('mechStepDesc');
+
+      stepBtn0.className = currentMechStep === 0
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-white'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-500';
+      stepBtn1.className = currentMechStep === 1
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500 text-white'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-500';
+
+      let html = `
+        <defs>
+          <marker id="curvedArrow" markerWidth="8" markerHeight="8" refX="6" refY="3.5" orient="auto">
+            <polygon points="0 0, 7 3.5, 0 7" fill="#f43f5e" />
+          </marker>
+        </defs>
+      `;
+
+      if (currentMajorRxn === 'SN2') {
+        if (currentMechStep === 0) {
+          html += `
+            <text x="65" y="112" font-size="16" font-weight="800" fill="#10b981">Nu:⁻</text>
+            <path d="M 108 106 Q 150 85 192 106" fill="none" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#curvedArrow)" />
+            <text x="150" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="#f43f5e">180° 후면 공격</text>
+
+            <circle cx="220" cy="108" r="16" fill="#0284c7" />
+            <text x="220" y="113" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">Cα</text>
+            <line x1="236" y1="108" x2="305" y2="108" stroke="${stroke}" stroke-width="3" />
+            <text x="320" y="113" font-size="16" font-weight="800" fill="#f59e0b">Br</text>
+            <path d="M 272 106 Q 292 85 314 96" fill="none" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#curvedArrow)" />
+
+            <text x="460" y="95" text-anchor="middle" font-size="13" font-weight="700" fill="${stroke}">[Nu ··· Cα ··· Br]‡</text>
+            <text x="460" y="118" text-anchor="middle" font-size="11" fill="#94a3b8">삼각쌍뿔 전이상태 (1단계 협동)</text>
+          `;
+          descBox.textContent = 'Step 1 (협동 과정): 친핵체(Nu:⁻)가 이탈기(Br)의 180° 반대편(σ* 반결합 오비탈)을 공격함과 동시에 C-Br 결합이 끊어집니다.';
+        } else {
+          html += `
+            <text x="130" y="113" font-size="16" font-weight="800" fill="#10b981">Nu</text>
+            <line x1="160" y1="108" x2="220" y2="108" stroke="#10b981" stroke-width="3.5" />
+            <circle cx="238" cy="108" r="16" fill="#0284c7" />
+            <text x="238" y="113" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">Cα</text>
+            <text x="238" y="146" text-anchor="middle" font-size="11" font-weight="700" fill="#10b981">Walden 입체 반전 완료 (R ↔ S)</text>
+            <text x="360" y="113" font-size="16" font-weight="800" fill="#f59e0b">+  :Br⁻</text>
+          `;
+          descBox.textContent = 'Step 2 (생성물): 우산이 뒤집히듯 입체 배열이 100% 반전(Inversion of Configuration)된 치환 생성물이 형성됩니다.';
+        }
+      } else if (currentMajorRxn === 'E2') {
+        if (currentMechStep === 0) {
+          html += `
+            <text x="70" y="65" font-size="16" font-weight="800" fill="#10b981">B:⁻</text>
+            <path d="M 102 62 Q 135 55 162 66" fill="none" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#curvedArrow)" />
+            <text x="172" y="72" font-size="15" font-weight="800" fill="${stroke}">H</text>
+            <line x1="178" y1="78" x2="178" y2="122" stroke="${stroke}" stroke-width="3" />
+            <path d="M 178 102 Q 208 115 225 124" fill="none" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#curvedArrow)" />
+
+            <text x="178" y="140" text-anchor="middle" font-size="14" font-weight="800" fill="${stroke}">Cβ</text>
+            <line x1="194" y1="135" x2="262" y2="135" stroke="${stroke}" stroke-width="3" />
+            <text x="278" y="140" text-anchor="middle" font-size="14" font-weight="800" fill="${stroke}">Cα</text>
+
+            <line x1="278" y1="148" x2="278" y2="184" stroke="${stroke}" stroke-width="3" />
+            <path d="M 280 164 Q 296 175 292 188" fill="none" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#curvedArrow)" />
+            <text x="278" y="200" text-anchor="middle" font-size="15" font-weight="800" fill="#f59e0b">Br</text>
+
+            <text x="470" y="105" text-anchor="middle" font-size="12" font-weight="700" fill="#38bdf8">Anti-periplanar (180°) 배열 필수</text>
+            <text x="470" y="128" text-anchor="middle" font-size="11" fill="#94a3b8">Cβ-H와 Cα-Br이 동일 평면 반대 방향</text>
+          `;
+          descBox.textContent = 'Step 1 (협동 제거): 강염기(B:⁻)가 안티-페리플래너 위치의 β-수소를 떼어내면서 π 결합 형성과 이탈기(Br⁻) 이탈이 동시에 일어납니다.';
+        } else {
+          html += `
+            <text x="180" y="113" font-size="16" font-weight="800" fill="${stroke}">R₂C</text>
+            <line x1="216" y1="104" x2="276" y2="104" stroke="#38bdf8" stroke-width="3.5" />
+            <line x1="216" y1="112" x2="276" y2="112" stroke="#38bdf8" stroke-width="3.5" />
+            <text x="284" y="113" font-size="16" font-weight="800" fill="${stroke}">CR₂</text>
+            <text x="365" y="113" font-size="15" font-weight="700" fill="#10b981">+  B-H  +  :Br⁻</text>
+            <text x="260" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#38bdf8">비장애 염기 → Zaitsev(다치환) / 벌키 염기 → Hofmann(저치환) 알켄</text>
+          `;
+          descBox.textContent = 'Step 2 (알켄 생성): 입체 장애가 작은 염기(NaOEt)는 더 안정한 다치환 알켄(Zaitsev 규칙)을, KOtBu는 덜 치환된 알켄(Hofmann)을 주로 생성합니다.';
+        }
+      } else {
+        // SN1 또는 E1 (2단계 탄소양이온 경유)
+        if (currentMechStep === 0) {
+          html += `
+            <text x="120" y="113" font-size="16" font-weight="800" fill="${stroke}">R₃C</text>
+            <line x1="156" y1="108" x2="216" y2="108" stroke="${stroke}" stroke-width="3" />
+            <path d="M 184 106 Q 204 86 226 98" fill="none" stroke="#f43f5e" stroke-width="2.5" marker-end="url(#curvedArrow)" />
+            <text x="224" y="113" font-size="16" font-weight="800" fill="#f59e0b">Br</text>
+            <text x="295" y="113" font-size="15" font-weight="700" fill="#94a3b8">──(RDS · 느림)──▶</text>
+            <text x="455" y="113" font-size="17" font-weight="800" fill="#f43f5e">R₃C⁺  +  :Br⁻</text>
+            <text x="455" y="140" text-anchor="middle" font-size="11" fill="#fbbf24">sp² 평면 삼각형 탄소양이온 중간체</text>
+          `;
+          descBox.textContent = 'Step 1 (속도 결정 단계, RDS): 극성 양성자성 용매의 도움으로 이탈기가 먼저 떨어져 평면 구조의 탄소양이온(Carbocation) 중간체를 형성합니다.';
+        } else {
+          const isSub = currentMajorRxn === 'SN1';
+          html += `
+            <text x="140" y="113" font-size="17" font-weight="800" fill="#f43f5e">R₃C⁺</text>
+            <text x="210" y="113" font-size="16" font-weight="800" fill="#10b981">+  ${isSub ? 'H₂O: (양면 공격)' : 'H₂O: (β-H 제거)'}</text>
+            <text x="365" y="113" font-size="15" font-weight="700" fill="#94a3b8">──(빠름)──▶</text>
+            <text x="475" y="113" font-size="16" font-weight="800" fill="#10b981">${isSub ? 'R₃C-OH (라세미 혼합물)' : 'R₂C=CR₂ (Zaitsev 알켄)'}</text>
+          `;
+          descBox.textContent = isSub
+            ? 'Step 2 (빠른 친핵성 포획): 평면 탄소양이온의 앞·뒤 양면에서 친핵체가 동일한 확률로 공격하여 라세미 혼합물(R + S)을 형성합니다.'
+            : 'Step 2 (빠른 양성자 이탈): 약염기(용매)가 인접 β-수소를 제거하여 가장 안정한 다치환 알켄(Zaitsev 생성물)을 형성합니다.';
+        }
+      }
+
+      svg.innerHTML = html;
+    }
+
+    function renderRxnEnergySvg() {
+      const svg = document.getElementById('rxnEnergySvg');
+      const dark = isDarkMode();
+      const axisColor = dark ? '#475569' : '#94a3b8';
+      const textColor = dark ? '#cbd5e1' : '#334155';
+      const isTwoStep = currentMajorRxn === 'SN1' || currentMajorRxn === 'E1';
+
+      document.getElementById('energyDiagramType').textContent = isTwoStep
+        ? `2단계 다단계 반응 (${currentMajorRxn} · 2 TS + 탄소양이온 중간체)`
+        : `1단계 협동 반응 (${currentMajorRxn} · 1 TS · 중간체 없음)`;
+
+      let curveHtml = '';
+      if (!isTwoStep) {
+        // 1단계 곡선
+        curveHtml = `
+          <path d="M 70 145 L 145 145 C 210 145, 250 45, 310 45 C 370 45, 420 175, 490 175 L 570 175"
+            fill="none" stroke="#10b981" stroke-width="3.5" />
+          <circle cx="310" cy="45" r="5" fill="#f43f5e" />
+          <text x="310" y="32" text-anchor="middle" font-size="11" font-weight="800" fill="#f43f5e">전이상태 (TS‡)</text>
+          <line x1="145" y1="145" x2="310" y2="145" stroke="#94a3b8" stroke-dasharray="3,3" />
+          <line x1="310" y1="45" x2="310" y2="145" stroke="#f59e0b" stroke-width="1.5" />
+          <text x="320" y="98" font-size="11" font-weight="700" fill="#f59e0b">ΔG‡ (Ea)</text>
+          <text x="108" y="136" text-anchor="middle" font-size="11" font-weight="700" fill="${textColor}">반응물 (R-X + Nu/B)</text>
+          <text x="530" y="166" text-anchor="middle" font-size="11" font-weight="700" fill="${textColor}">생성물</text>
+        `;
+      } else {
+        // 2단계 곡선 (중간체 우물 포함)
+        curveHtml = `
+          <path d="M 70 155 L 125 155 C 175 155, 205 38, 250 38 C 290 38, 305 102, 335 102 C 365 102, 385 68, 415 68 C 450 68, 480 175, 520 175 L 575 175"
+            fill="none" stroke="#f59e0b" stroke-width="3.5" />
+          <circle cx="250" cy="38" r="5" fill="#f43f5e" />
+          <text x="250" y="25" text-anchor="middle" font-size="11" font-weight="800" fill="#f43f5e">TS 1‡ (RDS)</text>
+          <circle cx="335" cy="102" r="5" fill="#38bdf8" />
+          <text x="335" y="122" text-anchor="middle" font-size="11" font-weight="800" fill="#38bdf8">중간체 (R₃C⁺)</text>
+          <circle cx="415" cy="68" r="5" fill="#f43f5e" />
+          <text x="415" y="55" text-anchor="middle" font-size="11" font-weight="800" fill="#f43f5e">TS 2‡</text>
+          <text x="98" y="146" text-anchor="middle" font-size="11" font-weight="700" fill="${textColor}">반응물</text>
+          <text x="548" y="166" text-anchor="middle" font-size="11" font-weight="700" fill="${textColor}">생성물</text>
+        `;
+      }
+
+      svg.innerHTML = `
+        <line x1="55" y1="20" x2="55" y2="195" stroke="${axisColor}" stroke-width="1.5" />
+        <line x1="55" y1="195" x2="600" y2="195" stroke="${axisColor}" stroke-width="1.5" />
+        <text x="20" y="108" transform="rotate(-90 20 108)" text-anchor="middle" font-size="11" font-weight="700" fill="${textColor}">자유에너지 (G)</text>
+        <text x="330" y="213" text-anchor="middle" font-size="11" font-weight="700" fill="${textColor}">반응 진행 좌표 (Reaction Coordinate)</text>
+        ${curveHtml}
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 3-A. 알켄 친전자성 첨가 반응기 (1-Methylcyclohexene 기준)
+    // -------------------------------------------------------------------------
+    const ALKENE_REACTIONS = {
+      hbr: {
+        reagentLabel: 'HBr',
+        productName: '1-Bromo-1-methylcyclohexane',
+        regio: 'Markovnikov (3° C에 Br 결합)',
+        stereo: 'Syn + Anti 비입체특이적',
+        enant: '비키랄 (Achiral · 대칭면 존재)',
+        c1: [
+          { group: 'CH₃', style: 'wedge' },
+          { group: 'Br', style: 'dash' }
+        ],
+        c2: [
+          { group: 'H', style: 'wedge' },
+          { group: 'H', style: 'dash' }
+        ],
+        note: '양성자화(H⁺) 후 더 안정한 3차 탄소양이온 중간체를 거쳐 Br⁻가 결합합니다.',
+        summary: 'Markovnikov 규칙에 따라 수소가 더 많은 C2에 H가 붙고, 치환도가 높은 C1(3차 탄소)에 Br이 결합합니다.'
+      },
+      hbr_roor: {
+        reagentLabel: 'HBr + ROOR (과산화물)',
+        productName: '1-Bromo-2-methylcyclohexane',
+        regio: 'Anti-Markovnikov (2° C에 Br 결합)',
+        stereo: 'Syn + Anti 혼합 (라디칼 경로)',
+        enant: '부분입체이성질체 + 거울상쌍 생성',
+        c1: [
+          { group: 'CH₃', style: 'wedge' },
+          { group: 'H', style: 'dash' }
+        ],
+        c2: [
+          { group: 'H', style: 'wedge' },
+          { group: 'Br', style: 'dash' }
+        ],
+        note: '라디칼 연쇄 반응으로 Br• 라디칼이 먼저 첨가되어 더 안정한 3차 탄소 라디칼 중간체를 형성합니다.',
+        summary: '과산화물(ROOR) 존재 시 위치선택성이 역전되어 치환도가 낮은 C2에 Br이 첨가됩니다.'
+      },
+      h3o: {
+        reagentLabel: 'H₃O⁺ / H₂O, H₂SO₄',
+        productName: '1-Methylcyclohexan-1-ol',
+        regio: 'Markovnikov (3° 알코올)',
+        stereo: 'Syn + Anti 혼합',
+        enant: '비키랄 단일 생성물',
+        c1: [
+          { group: 'CH₃', style: 'wedge' },
+          { group: 'OH', style: 'dash' }
+        ],
+        c2: [
+          { group: 'H', style: 'wedge' },
+          { group: 'H', style: 'dash' }
+        ],
+        note: '3차 탄소양이온 중간체를 경유하는 가역적 수화 반응입니다.',
+        summary: '산 촉매 수화 반응을 통해 C1 위치에 -OH가 도입된 3차 알코올을 얻습니다.'
+      },
+      bh3: {
+        reagentLabel: '① BH₃·THF  ② H₂O₂, OH⁻',
+        productName: 'trans-2-Methylcyclohexan-1-ol',
+        regio: 'Anti-Markovnikov',
+        stereo: '100% Syn 첨가 (같은 면)',
+        enant: '거울상 이성질체 쌍 (± 라세미체)',
+        c1: [
+          { group: 'CH₃', style: 'wedge' },
+          { group: 'H', style: 'dash' }
+        ],
+        c2: [
+          { group: 'OH', style: 'dash' },
+          { group: 'H', style: 'wedge' }
+        ],
+        note: '4원자 고리 전이상태를 통해 B와 H가 이중결합의 같은 면(Syn)에 동시 첨가된 뒤 입체 배열이 보존되며 -OH로 산화됩니다.',
+        summary: 'H와 -OH가 같은 면(Syn)에 들어가므로 기존 -CH₃와 -OH는 서로 trans 관계(거울상 쌍 포함)가 됩니다!'
+      },
+      hg: {
+        reagentLabel: '① Hg(OAc)₂, H₂O  ② NaBH₄',
+        productName: '1-Methylcyclohexan-1-ol',
+        regio: 'Markovnikov (자리옮김 없음)',
+        stereo: 'Anti 수은화 후 비입체특이적 환원',
+        enant: '비키랄 단일 생성물',
+        c1: [
+          { group: 'CH₃', style: 'wedge' },
+          { group: 'OH', style: 'dash' }
+        ],
+        c2: [
+          { group: 'H', style: 'wedge' },
+          { group: 'H', style: 'dash' }
+        ],
+        note: '고리형 수은이온 중간체를 거치므로 탄소양이온 자리옮김(Rearrangement) 없이 깔끔하게 Markovnikov 알코올을 만듭니다.',
+        summary: '산 촉매 수화와 동일한 3차 알코올을 얻되, 복잡한 기질에서도 골격 자리옮김을 완벽히 방지합니다.'
+      },
+      br2: {
+        reagentLabel: 'Br₂ / CCl₄',
+        productName: 'trans-1,2-Dibromo-1-methylcyclohexane',
+        regio: '대칭 브로민화 (Vicinal dibromide)',
+        stereo: '100% Anti 첨가 (반대 면)',
+        enant: '거울상 이성질체 쌍 (± 라세미체)',
+        c1: [
+          { group: 'CH₃', style: 'wedge' },
+          { group: 'Br', style: 'dash' }
+        ],
+        c2: [
+          { group: 'Br', style: 'wedge' },
+          { group: 'H', style: 'dash' }
+        ],
+        note: '고리형 브로모늄 이온(Bromonium ion) 중간체의 뒷면을 Br⁻가 SN2 방식으로 공격하여 반드시 Anti 첨가가 일어납니다.',
+        summary: '두 Br 원자가 고리 평면의 서로 반대쪽(trans)에 결합한 거울상 이성질체 쌍이 생성됩니다.'
+      },
+      oso4: {
+        reagentLabel: '① OsO₄  ② NMO / NaHSO₃',
+        productName: 'cis-1-Methylcyclohexane-1,2-diol',
+        regio: '1,2-다이올 (Vicinal diol)',
+        stereo: '100% Syn 첨가 (같은 면)',
+        enant: '거울상 이성질체 쌍 (± 라세미체)',
+        c1: [
+          { group: 'CH₃', style: 'dash' },
+          { group: 'OH', style: 'wedge' }
+        ],
+        c2: [
+          { group: 'OH', style: 'wedge' },
+          { group: 'H', style: 'dash' }
+        ],
+        note: '고리형 오스뮴산 에스터(Cyclic osmate ester) 중간체를 거쳐 두 -OH기가 고리의 같은 면(Syn)에 도입됩니다.',
+        summary: '두 하이드록실기(-OH)가 서로 cis 배열을 이루는 1,2-다이올 거울상 쌍이 생성됩니다.'
+      },
+      mcpba: {
+        reagentLabel: 'mCPBA (과산)',
+        productName: '1-Methyl-1,2-epoxycyclohexane',
+        regio: '삼원자 고리 에폭사이드',
+        stereo: '100% Syn 입체특이적 첨가',
+        enant: '거울상 이성질체 쌍 (± 라세미체)',
+        c1: [
+          { group: 'CH₃', style: 'dash' },
+          { group: 'O(epox)', style: 'wedge' }
+        ],
+        c2: [
+          { group: 'O(epox)', style: 'wedge' },
+          { group: 'H', style: 'dash' }
+        ],
+        note: '1단계 나비 모양 전이상태로 산소 원자가 이중결합의 한쪽 면에 동시에 결합하여 고리 긴장이 큰 에폭사이드를 만듭니다.',
+        summary: '산소 다리가 고리의 위쪽 또는 아래쪽 같은 면(cis)에 형성된 에폭사이드 거울상 쌍이 생성됩니다.'
+      },
+      o3: {
+        reagentLabel: '① O₃  ② DMS ((CH₃)₂S)',
+        productName: '6-Oxoheptanal (케토-알데하이드)',
+        regio: '이중결합 완전 산화 절단',
+        stereo: 'sp² 카보닐(C=O) 평면 구조',
+        enant: '비키랄 사슬형 분자',
+        cleavage: true,
+        note: '몰로조나이드 → 오조나이드를 거쳐 환원성 마무리(DMS)로 이중결합을 완전히 끊고 두 개의 C=O 결합을 만듭니다.',
+        summary: '고리 내부 이중결합이 절단되면서 고리가 열려 한쪽 끝은 케톤, 다른 끝은 알데하이드인 사슬형 분자가 됩니다.'
+      },
+      h2: {
+        reagentLabel: 'H₂ / Pd-C',
+        productName: 'Methylcyclohexane',
+        regio: '알케인으로 완전 환원',
+        stereo: '100% Syn 수소 첨가',
+        enant: '비키랄 단일 생성물',
+        c1: [
+          { group: 'CH₃', style: 'wedge' },
+          { group: 'H', style: 'dash' }
+        ],
+        c2: [
+          { group: 'H', style: 'wedge' },
+          { group: 'H', style: 'dash' }
+        ],
+        note: '팔라듐(Pd) 금속 촉매 표면에 흡착된 수소 원자들이 이중결합의 같은 면(Syn)으로 전달됩니다.',
+        summary: 'π 결합이 포화되어 단일 치환 사이클로헥세인인 메틸사이클로헥세인이 생성됩니다.'
+      }
+    };
+
+    function updateAlkene() {
+      const key = document.getElementById('alkeneReagent').value;
+      const rxn = ALKENE_REACTIONS[key];
+      document.getElementById('alkeneProductName').textContent = rxn.productName;
+      document.getElementById('alkeneRegio').textContent = rxn.regio;
+      document.getElementById('alkeneStereo').textContent = rxn.stereo;
+      document.getElementById('alkeneEnant').textContent = rxn.enant;
+      document.getElementById('alkeneMechNote').textContent = rxn.note;
+      document.getElementById('alkeneSummaryBox').innerHTML = `<strong>핵심 요약:</strong> ${rxn.summary}`;
+
+      const svg = document.getElementById('alkeneSvg');
+      const dark = isDarkMode();
+      const stroke = dark ? '#e2e8f0' : '#1e293b';
+
+      // 좌측 출발 물질: 1-메틸사이클로헥센
+      let html = `
+        <g transform="translate(65, 45)">
+          <polygon points="55,15 105,43 105,100 55,128 5,100 5,43" fill="none" stroke="${stroke}" stroke-width="3" />
+          <!-- C1=C2 이중결합 -->
+          <line x1="55" y1="24" x2="97" y2="48" stroke="#10b981" stroke-width="3" />
+          <!-- C1 메틸기 -->
+          <line x1="55" y1="15" x2="55" y2="-15" stroke="#10b981" stroke-width="3" />
+          <text x="55" y="-20" text-anchor="middle" font-size="13" font-weight="800" fill="#10b981">CH₃</text>
+          <text x="42" y="14" font-size="10" fill="#94a3b8">C1</text>
+          <text x="115" y="46" font-size="10" fill="#94a3b8">C2</text>
+          <text x="55" y="155" text-anchor="middle" font-size="12" font-weight="700" fill="${stroke}">1-Methylcyclohexene</text>
+        </g>
+
+        <!-- 반응 화살표 -->
+        <g transform="translate(225, 115)">
+          <line x1="0" y1="0" x2="145" y2="0" stroke="#f59e0b" stroke-width="3" />
+          <polygon points="145,-6 158,0 145,6" fill="#f59e0b" />
+          <text x="75" y="-12" text-anchor="middle" font-size="12" font-weight="800" fill="#f59e0b">${rxn.reagentLabel}</text>
+        </g>
+      `;
+
+      // 우측 생성물 렌더링
+      if (rxn.cleavage) {
+        // 가오존 분해 열린 사슬
+        html += `
+          <g transform="translate(415, 70)">
+            <polyline points="10,60 45,35 80,60 115,35 150,60 185,35" fill="none" stroke="${stroke}" stroke-width="3" />
+            <line x1="42" y1="35" x2="42" y2="8" stroke="#f43f5e" stroke-width="2.5" />
+            <line x1="48" y1="35" x2="48" y2="8" stroke="#f43f5e" stroke-width="2.5" />
+            <text x="45" y="2" text-anchor="middle" font-size="13" font-weight="800" fill="#f43f5e">O</text>
+            <text x="2" y="75" font-size="13" font-weight="800" fill="#10b981">H₃C</text>
+
+            <line x1="182" y1="35" x2="182" y2="8" stroke="#f43f5e" stroke-width="2.5" />
+            <line x1="188" y1="35" x2="188" y2="8" stroke="#f43f5e" stroke-width="2.5" />
+            <text x="185" y="2" text-anchor="middle" font-size="13" font-weight="800" fill="#f43f5e">O</text>
+            <text x="198" y="42" font-size="13" font-weight="800" fill="#38bdf8">H</text>
+            <text x="100" y="110" text-anchor="middle" font-size="12" font-weight="700" fill="#f59e0b">고리 절단 → 6-Oxoheptanal</text>
+          </g>
+        `;
+      } else {
+        html += `
+          <g transform="translate(430, 45)">
+            <polygon points="55,15 105,43 105,100 55,128 5,100 5,43" fill="none" stroke="${stroke}" stroke-width="3" />
+            <!-- C1 치환기 2개 -->
+            ${renderStereoBond(55, 15, 32, -16, rxn.c1[0].group, rxn.c1[0].style, '#10b981')}
+            ${renderStereoBond(55, 15, 82, -16, rxn.c1[1].group, rxn.c1[1].style, '#38bdf8')}
+            <!-- C2 치환기 2개 -->
+            ${renderStereoBond(105, 43, 142, 24, rxn.c2[0].group, rxn.c2[0].style, '#f43f5e')}
+            ${renderStereoBond(105, 43, 142, 62, rxn.c2[1].group, rxn.c2[1].style, '#94a3b8')}
+            <text x="55" y="155" text-anchor="middle" font-size="11" font-weight="700" fill="${stroke}">${rxn.productName}</text>
+          </g>
+        `;
+      }
+
+      svg.innerHTML = html;
+    }
+
+    function renderStereoBond(x1, y1, x2, y2, label, style, color) {
+      if (style === 'wedge') {
+        const dx = x2 - x1, dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        const nx = (-dy / len) * 4.5, ny = (dx / len) * 4.5;
+        return `
+          <polygon points="${x1},${y1} ${x2 + nx},${y2 + ny} ${x2 - nx},${y2 - ny}" fill="${color}" />
+          <text x="${x2 + (x2 >= x1 ? 14 : -14)}" y="${y2 + (y2 >= y1 ? 6 : -4)}" text-anchor="middle" font-size="11" font-weight="800" fill="${color}">${label}</text>
+        `;
+      } else {
+        return `
+          <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="2.5" stroke-dasharray="3,2.5" />
+          <text x="${x2 + (x2 >= x1 ? 14 : -14)}" y="${y2 + (y2 >= y1 ? 6 : -4)}" text-anchor="middle" font-size="11" font-weight="800" fill="${color}">${label}</text>
+        `;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 3-B. 벤젠 친전자성 방향족 치환(EAS) 지향성 & 반응성 시뮬레이터
+    // -------------------------------------------------------------------------
+    const EAS_GROUPS = {
+      oh: { label: '-OH', activity: '강한 활성화기 (Strongly Activating)', directing: 'Ortho / Para 지향성', effect: '공명 주개(+R) >> 유발 받개(-I)', o: 45, m: 1, p: 54, fcBlock: '염기성 -OH가 루이스산 촉매(AlCl₃)와 산-염기 착물을 형성해 비활성화되므로 Friedel-Crafts 반응이 실패합니다.', desc: '산소의 비공유 전자쌍이 벤젠 고리에 공명 전자 주개로 작용하여 Ortho/Para 아레늄 이온 중간체를 크게 안정화합니다.' },
+      nh2: { label: '-NH₂', activity: '강한 활성화기 (Strongly Activating)', directing: 'Ortho / Para 지향성', effect: '공명 주개(+R) >> 유발 받개(-I)', o: 42, m: 2, p: 56, fcBlock: '아민(-NH₂)이 루이스산 촉매(AlCl₃)와 즉시 반응해 강한 비활성화기(-NH₂⁺AlCl₃⁻)로 변하므로 Friedel-Crafts 반응이 진행되지 않습니다.', desc: '질소 비공유 전자쌍의 강력한 공명 주개 효과로 반응 속도가 매우 빠르며, 파라(Para) 이성질체가 주생성물입니다.' },
+      och3: { label: '-OCH₃', activity: '강한 활성화기 (Strongly Activating)', directing: 'Ortho / Para 지향성', effect: '공명 주개(+R) > 유발 받개(-I)', o: 35, m: 1, p: 64, fcBlock: null, desc: '메톡시기의 산소 비공유 전자쌍 공명 안정화 덕분에 Ortho/Para 지향성을 보이며 입체 장애가 적은 Para가 우세합니다.' },
+      ch3: { label: '-CH₃', activity: '약한 활성화기 (Weakly Activating)', directing: 'Ortho / Para 지향성', effect: '유발 주개(+I) & 초공액(Hyperconjugation)', o: 63, m: 3, p: 34, fcBlock: null, desc: '메틸기의 전자 주개(초공액) 효과가 3차 탄소양이온형 공명 구조를 안정화하여 Ortho/Para 치환을 유도합니다.' },
+      cl: { label: '-Cl', activity: '약한 비활성화기 (Weakly Deactivating)', directing: 'Ortho / Para 지향성 (예외!)', effect: '유발 받개(-I) > 공명 주개(+R)', o: 30, m: 1, p: 69, fcBlock: null, desc: '반응 속도는 유발 효과(-I) 때문에 벤젠보다 느리지만, 지향성은 할로젠 비공유 전자쌍의 공명(+R)이 결정하므로 Ortho/Para 지향성입니다!' },
+      br: { label: '-Br', activity: '약한 비활성화기 (Weakly Deactivating)', directing: 'Ortho / Para 지향성 (예외!)', effect: '유발 받개(-I) > 공명 주개(+R)', o: 37, m: 1, p: 62, fcBlock: null, desc: '염소와 마찬가지로 전체 전자 밀도는 끌어당겨 비활성화시키나, 중간체 공명 안정화 덕분에 Ortho/Para로 치환됩니다.' },
+      coch3: { label: '-COCH₃', activity: '중간 비활성화기 (Moderately Deactivating)', directing: 'Meta 지향성', effect: '공명 받개(-R) & 유발 받개(-I)', o: 19, m: 79, p: 2, fcBlock: '중간 이상 비활성화된 방향족 고리는 전자가 부족하여 Friedel-Crafts 알킬화·아실화 반응이 일어나지 않습니다.', desc: '카보닐 탄소가 δ⁺를 띠어 Ortho/Para 공격 시 인접 양전하 반발이 발생하므로 상대적으로 덜 불안정한 Meta 위치로 치환됩니다.' },
+      cn: { label: '-CN', activity: '강한 비활성화기 (Strongly Deactivating)', directing: 'Meta 지향성', effect: '공명 받개(-R) & 유발 받개(-I)', o: 17, m: 81, p: 2, fcBlock: '강한 비활성화기(-CN)가 결합된 벤젠은 Friedel-Crafts 알킬화 및 아실화 반응이 전혀 진행되지 않습니다.', desc: '삼중결합 나이트릴기가 고리의 π 전자를 강하게 회수하여 Meta 지향성을 나타냅니다.' },
+      so3h: { label: '-SO₃H', activity: '강한 비활성화기 (Strongly Deactivating)', directing: 'Meta 지향성', effect: '공명 받개(-R) & 유발 받개(-I)', o: 21, m: 72, p: 7, fcBlock: '강한 비활성화기(-SO₃H) 때문에 Friedel-Crafts 반응이 불가능합니다.', desc: '설폰산기의 전자 흡인 효과로 인해 Meta 생성물이 주를 이룹니다.' },
+      no2: { label: '-NO₂', activity: '강한 비활성화기 (Strongly Deactivating)', directing: 'Meta 지향성', effect: '강한 공명 받개(-R) & 유발 받개(-I)', o: 6, m: 93, p: 1, fcBlock: '나이트로벤젠(-NO₂)은 극도로 비활성화되어 Friedel-Crafts 반응이 절대 일어나지 않으며(실제로 용매로 사용됨), 니트로화도 격렬한 가열이 필요합니다.', desc: '양전하를 띤 질소 원자가 고리를 강하게 비활성화시키며 90% 이상 Meta 이성질체만 생성됩니다.' }
+    };
+
+    const EAS_ELECTROPHILES = {
+      nitration: { sym: 'NO₂', name: '나이트로화' },
+      bromination: { sym: 'Br', name: '브로민화' },
+      alkylation: { sym: 'CH₃', name: 'Friedel-Crafts 알킬화' },
+      acylation: { sym: 'COCH₃', name: 'Friedel-Crafts 아실화' }
+    };
+
+    function updateEAS() {
+      const gKey = document.getElementById('easGroup').value;
+      const rKey = document.getElementById('easReagent').value;
+      const g = EAS_GROUPS[gKey];
+      const e = EAS_ELECTROPHILES[rKey];
+
+      document.getElementById('easActivity').textContent = g.activity;
+      document.getElementById('easDirecting').textContent = g.directing;
+      document.getElementById('easElectronic').textContent = g.effect;
+      document.getElementById('easExplanation').textContent = g.desc;
+      document.getElementById('easPctO').textContent = `${g.o}%`;
+      document.getElementById('easPctM').textContent = `${g.m}%`;
+      document.getElementById('easPctP').textContent = `${g.p}%`;
+
+      const warnBox = document.getElementById('easWarning');
+      const isFC = rKey === 'alkylation' || rKey === 'acylation';
+      if (isFC && g.fcBlock) {
+        warnBox.innerHTML = `<strong>⚠️ Friedel-Crafts 반응 제한 경고:</strong> ${g.fcBlock}`;
+        warnBox.classList.remove('hidden');
+      } else {
+        warnBox.classList.add('hidden');
+      }
+
+      const svg = document.getElementById('easSvg');
+      const dark = isDarkMode();
+      const stroke = dark ? '#e2e8f0' : '#1e293b';
+
+      const drawBenzene = (x, y, topLabel, subPos, subLabel, subColor, pctText) => {
+        // subPos: 'ortho' | 'meta' | 'para' | null
+        let subSvg = '';
+        if (subPos === 'ortho') {
+          subSvg = `<line x1="${x + 42}" y1="${y + 24}" x2="${x + 68}" y2="${y + 10}" stroke="${subColor}" stroke-width="3" />
+                    <text x="${x + 73}" y="${y + 12}" font-size="13" font-weight="800" fill="${subColor}">${subLabel}</text>`;
+        } else if (subPos === 'meta') {
+          subSvg = `<line x1="${x + 42}" y1="${y + 72}" x2="${x + 68}" y2="${y + 86}" stroke="${subColor}" stroke-width="3" />
+                    <text x="${x + 73}" y="${y + 92}" font-size="13" font-weight="800" fill="${subColor}">${subLabel}</text>`;
+        } else if (subPos === 'para') {
+          subSvg = `<line x1="${x}" y1="${y + 96}" x2="${x}" y2="${y + 122}" stroke="${subColor}" stroke-width="3" />
+                    <text x="${x}" y="${y + 136}" text-anchor="middle" font-size="13" font-weight="800" fill="${subColor}">${subLabel}</text>`;
+        }
+
+        return `
+          <g>
+            <polygon points="${x},${y} ${x + 42},${y + 24} ${x + 42},${y + 72} ${x},${y + 96} ${x - 42},${y + 72} ${x - 42},${y + 24}" fill="none" stroke="${stroke}" stroke-width="2.8" />
+            <circle cx="${x}" cy="${y + 48}" r="24" fill="none" stroke="${stroke}" stroke-width="2" />
+            <line x1="${x}" y1="${y}" x2="${x}" y2="${y - 24}" stroke="#10b981" stroke-width="3" />
+            <text x="${x}" y="${y - 29}" text-anchor="middle" font-size="13" font-weight="800" fill="#10b981">${topLabel}</text>
+            ${subSvg}
+            ${pctText ? `<text x="${x}" y="${y + 158}" text-anchor="middle" font-size="12" font-weight="800" fill="${subColor}">${pctText}</text>` : ''}
+          </g>
+        `;
+      };
+
+      svg.innerHTML = `
+        ${drawBenzene(75, 48, g.label, null, '', '', '출발 물질')}
+        <line x1="135" y1="96" x2="215" y2="96" stroke="#f59e0b" stroke-width="3" />
+        <polygon points="215,90 227,96 215,102" fill="#f59e0b" />
+        <text x="178" y="84" text-anchor="middle" font-size="12" font-weight="800" fill="#f59e0b">+ ${e.sym}⁺</text>
+
+        ${drawBenzene(295, 48, g.label, 'ortho', e.sym, '#10b981', `Ortho (${g.o}%)`)}
+        ${drawBenzene(435, 48, g.label, 'meta', e.sym, '#f59e0b', `Meta (${g.m}%)`)}
+        ${drawBenzene(565, 48, g.label, 'para', e.sym, '#38bdf8', `Para (${g.p}%)`)}
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 3-C. 카보닐(C=O) 작용기 변환 & 축합 반응 탐색기
+    // -------------------------------------------------------------------------
+    function updateCarbonyl() {
+      const sub = document.getElementById('carbSubstrate').value;
+      const reag = document.getElementById('carbReagent').value;
+
+      let type = '', prodTag = '', desc = '', tip = '', leftStr = '', rightStr = '', arrowLabel = '';
+
+      const subNames = {
+        aldehyde: 'R-CH=O (알데하이드)',
+        ketone: 'R₂C=O (케톤)',
+        acid: 'R-COOH (카복실산)',
+        ester: 'R-COOR\' (에스터)',
+        acyl: 'R-COCl (산염화물)'
+      };
+      leftStr = subNames[sub];
+
+      if (reag === 'nabh4') {
+        arrowLabel = 'NaBH₄ / MeOH';
+        if (sub === 'aldehyde' || sub === 'ketone') {
+          type = '친핵성 수소화물 첨가 (환원)';
+          prodTag = sub === 'aldehyde' ? '1° 알코올 (R-CH₂OH)' : '2° 알코올 (R₂CH-OH)';
+          rightStr = prodTag;
+          desc = 'NaBH₄는 알데하이드와 케톤의 카보닐 탄소에만 선택적으로 H⁻를 전달하는 온화한 환원제입니다.';
+          tip = '카복실산이나 에스터가 함께 있어도 반응하지 않는 우수한 화학선택성(Chemoselectivity)을 보입니다.';
+        } else if (sub === 'acyl') {
+          type = '산염화물 환원';
+          prodTag = '1° 알코올 (R-CH₂OH)';
+          rightStr = prodTag;
+          desc = '반응성이 매우 큰 산염화물은 NaBH₄에 의해서도 1차 알코올까지 환원됩니다.';
+          tip = '산염화물은 카보닐 유도체 중 친핵성 공격에 대한 반응성이 가장 큽니다.';
+        } else {
+          type = '반응 없음 (No Reaction)';
+          prodTag = '변화 없음 (NR)';
+          rightStr = leftStr + ' (반응 안 함)';
+          desc = 'NaBH₄는 환원력이 약해 공명 안정화된 카복실산과 에스터를 환원시키지 못합니다.';
+          tip = '에스터나 카복실산을 환원하려면 더 강력한 LiAlH₄를 사용해야 합니다.';
+        }
+      } else if (reag === 'lialh4') {
+        arrowLabel = '① LiAlH₄  ② H₃O⁺';
+        type = '강력한 수소화물 환원 (Hydride Reduction)';
+        if (sub === 'ketone') {
+          prodTag = '2° 알코올 (R₂CH-OH)';
+          rightStr = prodTag;
+        } else if (sub === 'ester') {
+          prodTag = '1° 알코올 + R\'OH';
+          rightStr = prodTag;
+        } else {
+          prodTag = '1° 알코올 (R-CH₂OH)';
+          rightStr = prodTag;
+        }
+        desc = '강력한 환원제 LiAlH₄는 알데하이드, 케톤, 카복실산, 에스터, 산염화물을 모두 알코올까지 완전히 환원합니다.';
+        tip = '에스터와 산염화물은 2당량의 H⁻가 연속 첨가되어 중간에 알데하이드를 거쳐 1차 알코올이 됩니다.';
+      } else if (reag === 'dibal') {
+        arrowLabel = '① DIBAL-H (-78°C)  ② H₂O';
+        if (sub === 'ester' || sub === 'acyl') {
+          type = '저온 부분 환원 (Partial Reduction)';
+          prodTag = '알데하이드 (R-CHO)';
+          rightStr = prodTag;
+          desc = '부피가 큰 DIBAL-H를 -78°C 극저온에서 사용하면 사면체 중간체가 안정화되어 알데하이드 단계에서 반응이 멈춥니다.';
+          tip = '카복실산 유도체를 알코올까지 과환원시키지 않고 알데하이드로 멈추는 핵심 합성법입니다.';
+        } else {
+          type = '일반 환원';
+          prodTag = sub === 'ketone' ? '2° 알코올' : '1° 알코올';
+          rightStr = prodTag;
+          desc = '알데하이드·케톤은 알코올로 환원되며, 카복실산은 수소가 발생하며 카복실레이트 염을 만듭니다.';
+          tip = 'DIBAL-H의 진가는 주로 에스터(R-COOR\') → 알데하이드(R-CHO) 변환에서 발휘됩니다.';
+        }
+      } else if (reag === 'grignard') {
+        arrowLabel = '① CH₃MgBr (과량)  ② H₃O⁺';
+        if (sub === 'aldehyde') {
+          type = 'Grignard 친핵성 첨가 (C-C 결합 형성)';
+          prodTag = '2° 알코올 (R-CH(OH)CH₃)';
+          rightStr = prodTag;
+          desc = '친핵성 탄소(CH₃:⁻)가 알데하이드 카보닐 탄소를 공격하여 새로운 탄소-탄소 단일결합과 2차 알코올을 만듭니다.';
+          tip = '폼알데하이드(HCHO)와 반응하면 1차 알코올, 일반 알데하이드와 반응하면 2차 알코올이 됩니다.';
+        } else if (sub === 'ketone') {
+          type = 'Grignard 친핵성 첨가 (C-C 결합 형성)';
+          prodTag = '3° 알코올 (R₂C(OH)CH₃)';
+          rightStr = prodTag;
+          desc = '케톤에 Grignard 시약을 첨가하면 3차 알코올이 생성됩니다.';
+          tip = 'Grignard 시약은 강염기이므로 용매에 물이나 알코올(-OH)이 전혀 없어야 합니다.';
+        } else if (sub === 'ester' || sub === 'acyl') {
+          type = '2당량 연속 첨가 (치환 후 첨가)';
+          prodTag = '3° 알코올 (R-C(OH)(CH₃)₂)';
+          rightStr = prodTag;
+          desc = '첫 번째 CH₃MgBr이 아실 치환으로 케톤을 만든 뒤, 두 번째 CH₃MgBr이 즉시 첨가되어 동일한 두 치환기를 가진 3차 알코올이 됩니다.';
+          tip = '중간에 생성되는 케톤이 출발 에스터보다 반응성이 크므로 1당량에서 멈출 수 없습니다.';
+        } else {
+          type = '산-염기 중화 반응';
+          prodTag = 'R-COO⁻ MgBr⁺ + CH₄↑';
+          rightStr = prodTag;
+          desc = '카복실산의 산성 수소(-COOH)가 강한 염기성인 Grignard 시약을 즉시 양성자화하여 메테인 가스를 방출하고 반응이 종료됩니다.';
+          tip = '카복실산에 직접 Grignard 시약을 쓰면 C-C 결합이 형성되지 않습니다!';
+        }
+      } else if (reag === 'pcc') {
+        arrowLabel = 'PCC / CH₂Cl₂ (무수)';
+        if (sub === 'aldehyde') {
+          type = '무수 조건 산화 방지';
+          prodTag = '반응 없음 (알데하이드 유지)';
+          rightStr = 'R-CHO (과산화 방지)';
+          desc = '물이 없는 CH₂Cl₂ 용매에서 PCC는 알데하이드를 카복실산으로 추가 산화시키지 않습니다.';
+          tip = '1차 알코올(R-CH₂OH)을 PCC로 산화하면 바로 이 알데하이드 단계에서 멈춥니다.';
+        } else {
+          type = '산화 반응 불가';
+          prodTag = '반응 없음 (NR)';
+          rightStr = leftStr + ' (변화 없음)';
+          desc = '케톤, 카복실산 유도체는 PCC로 더 이상 산화되지 않습니다.';
+          tip = '알데하이드를 카복실산으로 산화하려면 수용액 조건의 Jones 시약(CrO₃/H₃O⁺)이 필요합니다.';
+        }
+      } else if (reag === 'jones') {
+        arrowLabel = 'Jones (CrO₃, H₂SO₄, H₂O)';
+        if (sub === 'aldehyde') {
+          type = '카보닐 수화물 경유 완전 산화';
+          prodTag = '카복실산 (R-COOH)';
+          rightStr = prodTag;
+          desc = '수용액에서 알데하이드가 젬-다이올(수화물)을 형성한 뒤 크로뮴산에 의해 카복실산으로 산화됩니다.';
+          tip = 'Tollens 시약(Ag⁺/NH₃) 또한 알데하이드만 선택적으로 카복실산으로 산화시킵니다.';
+        } else {
+          type = '산화 반응 불가';
+          prodTag = '반응 없음 (NR)';
+          rightStr = leftStr + ' (변화 없음)';
+          desc = '케톤과 카복실산 유도체는 일반적인 Jones 시약 조건에서 C-C 결합이 끊어지지 않습니다.';
+          tip = '크로뮴 산화는 C-H 결합이 있는 1°/2° 알코올과 알데하이드에만 작용합니다.';
+        }
+      } else if (reag === 'aldol') {
+        arrowLabel = 'NaOH, H₂O 또는 LDA';
+        if (sub === 'aldehyde' || sub === 'ketone') {
+          type = '엔올레이트 α-치환 & Aldol 축합';
+          prodTag = 'β-하이드록시 카보닐 (→ α,β-불포화)';
+          rightStr = 'β-Hydroxy carbonyl';
+          desc = 'α-수소가 제거되어 생성된 친핵성 엔올레이트(Enolate) 이온이 다른 카보닐 탄소를 공격하여 C-C 결합을 형성합니다.';
+          tip = '가열하면 탈수 반응(E1cB)이 이어져 공액 α,β-불포화 카보닐 화합물(Enone)을 생성합니다.';
+        } else {
+          type = 'Claisen 계열 반응 필요';
+          prodTag = '에스터는 Claisen 축합 적용';
+          rightStr = '에스터의 경우 β-케토 에스터';
+          desc = '알데하이드와 케톤은 이탈기가 없어 첨가 생성물(Aldol)을 주고, 에스터는 알콕사이드 이탈기가 떨어져 Claisen 축합을 합니다.';
+          tip = '교차 알돌 반응에서는 α-수소가 없는 파트너(벤즈알데하이드 등)나 LDA 정량 엔올레이트를 활용합니다.';
+        }
+      } else if (reag === 'claisen') {
+        arrowLabel = '① NaOEt / EtOH  ② H₃O⁺';
+        if (sub === 'ester') {
+          type = 'Claisen 축합 (친핵성 아실 치환)';
+          prodTag = 'β-케토 에스터 (β-Keto ester)';
+          rightStr = prodTag;
+          desc = '에스터 엔올레이트가 다른 에스터의 카보닐 탄소를 공격한 뒤 알콕사이드(-OEt)가 이탈하여 β-케토 에스터를 형성합니다.';
+          tip = '생성물의 두 카보닐 사이 α-수소(pKa ≈ 11)가 탈양성자화되는 열역학적 구동력이 반응을 완결시킵니다.';
+        } else {
+          type = '기질 불일치';
+          prodTag = '에스터 기질 선택 필요';
+          rightStr = '에스터 출발 물질 필요';
+          desc = 'Claisen 축합은 최소 2개의 α-수소를 가진 에스터(예: Ethyl acetate)에서 진행됩니다.';
+          tip = '상단 출발 물질에서 에스터(Ethyl acetate)를 선택해 보세요!';
+        }
+      }
+
+      document.getElementById('carbType').textContent = type;
+      document.getElementById('carbProductTag').textContent = prodTag;
+      document.getElementById('carbDesc').textContent = desc;
+      document.getElementById('carbMechTip').innerHTML = `<strong>McMurry 핵심 포인트:</strong> ${tip}`;
+
+      const svg = document.getElementById('carbSvg');
+      const dark = isDarkMode();
+      const stroke = dark ? '#e2e8f0' : '#1e293b';
+
+      svg.innerHTML = `
+        <!-- 출발 물질 카드 -->
+        <rect x="25" y="65" width="195" height="90" rx="16" fill="${dark ? '#0f172a' : '#ffffff'}" stroke="#10b981" stroke-width="2.5" />
+        <text x="122" y="103" text-anchor="middle" font-size="14" font-weight="800" fill="#10b981">${leftStr}</text>
+        <text x="122" y="128" text-anchor="middle" font-size="11" fill="#94a3b8">친전자성 카보닐 탄소 (δ⁺)</text>
+
+        <!-- 반응 화살표 -->
+        <line x1="235" y1="110" x2="395" y2="110" stroke="#f59e0b" stroke-width="3" />
+        <polygon points="395,104 408,110 395,116" fill="#f59e0b" />
+        <text x="318" y="95" text-anchor="middle" font-size="12" font-weight="800" fill="#f59e0b">${arrowLabel}</text>
+        <text x="318" y="132" text-anchor="middle" font-size="11" fill="#94a3b8">사면체 중간체 경유</text>
+
+        <!-- 생성물 카드 -->
+        <rect x="420" y="65" width="195" height="90" rx="16" fill="${dark ? '#0f172a' : '#ffffff'}" stroke="#38bdf8" stroke-width="2.5" />
+        <text x="517" y="103" text-anchor="middle" font-size="14" font-weight="800" fill="#38bdf8">${rightStr}</text>
+        <text x="517" y="128" text-anchor="middle" font-size="11" fill="${stroke}">${type}</text>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. 분광학 구조 결정 랩: IR & 1H NMR 분석실 (McMurry 12~13장)
+    // -------------------------------------------------------------------------
+    const SPECTRA_SAMPLES = [
+      {
+        id: 'ethanol',
+        name: '에탄올 (Ethanol)',
+        formula: 'C₂H₆O',
+        ihd: 0,
+        ihdHint: 'IHD = 0: 포화 비고리형 구조 (알코올 또는 에터 가능)',
+        irPeaks: [
+          { cm: 3350, trans: 22, width: 160, bond: 'O–H 신축 진동 (수소 결합)', note: '3200–3600 cm⁻¹ 영역의 넓고 강한(Broad & Strong) 흡수는 알코올(-OH)의 전형적인 증거입니다.' },
+          { cm: 2970, trans: 35, width: 45, bond: 'C–H (sp³) 신축 진동', note: '3000 cm⁻¹ 바로 아래에 나타나는 포화 알킬기(-CH₃, -CH₂-)의 C-H 흡수입니다.' },
+          { cm: 1050, trans: 30, width: 35, bond: 'C–O 단일결합 신축', note: '1050–1150 cm⁻¹ 영역의 강한 C-O 신축 진동 피크입니다.' }
+        ],
+        nmrPeaks: [
+          { ppm: 1.22, int: '3H', mult: 'Triplet (삼중선)', neighbors: 2, label: '-CH₃ (δ 1.22, t, 3H)', desc: '인접한 -CH₂-의 2개 양성자와 스핀-스핀 갈라짐(n+1 = 3)으로 삼중선을 이룹니다.' },
+          { ppm: 2.65, int: '1H', mult: 'Singlet (단일선 · 넓음)', neighbors: 0, label: '-OH (δ 2.65, br s, 1H)', desc: '빠른 양성자 교환으로 인해 보통 갈라지지 않는 단일선으로 나타나며 농도·온도에 따라 이동합니다.' },
+          { ppm: 3.68, int: '2H', mult: 'Quartet (사중선)', neighbors: 3, label: '-CH₂-O (δ 3.68, q, 2H)', desc: '전기음성도가 큰 산소 옆에 있어 저자장(3.7 ppm)으로 이동했고, -CH₃(3H)에 의해 사중선(3+1=4)으로 갈라집니다.' }
+        ],
+        candidates: [
+          { name: '에탄올 (CH₃CH₂OH)', correct: true, chem: 'CH₃–CH₂–OH' },
+          { name: '다이메틸 에터 (CH₃OCH₃)', correct: false, chem: 'CH₃–O–CH₃' },
+          { name: '아세트알데하이드 (CH₃CHO)', correct: false, chem: 'CH₃–CH=O' },
+          { name: '1-프로판올 (CH₃CH₂CH₂OH)', correct: false, chem: 'CH₃–CH₂–CH₂–OH' }
+        ],
+        assignment: 'IR에서 3350 cm⁻¹의 넓은 O-H 밴드가 있으므로 다이메틸 에터가 제외됩니다. ¹H NMR의 전형적인 에틸기 패턴(δ 1.22 triplet 3H + δ 3.68 quartet 2H)과 δ 2.65의 -OH 단일선이 에탄올과 정확히 일치합니다.'
+      },
+      {
+        id: 'acetone',
+        name: '아세톤 (Acetone)',
+        formula: 'C₃H₆O',
+        ihd: 1,
+        ihdHint: 'IHD = 1: 이중결합 1개(C=O 또는 C=C) 또는 고리 1개 존재',
+        irPeaks: [
+          { cm: 2960, trans: 55, width: 35, bond: 'C–H (sp³) 신축 진동', note: '메틸기(-CH₃)의 포화 C-H 신축 흡수입니다.' },
+          { cm: 1715, trans: 12, width: 22, bond: 'C=O 카보닐 신축 진동', note: '1715 cm⁻¹ 부근의 매우 강하고 날카로운 피크는 포화 지방족 케톤/알데하이드 카보닐기의 핵심 지표입니다.' },
+          { cm: 1220, trans: 40, width: 25, bond: 'C–C(=O)–C 굽힘/신축', note: '케톤의 지문 영역 특성 흡수입니다.' }
+        ],
+        nmrPeaks: [
+          { ppm: 2.10, int: '6H', mult: 'Singlet (단일선)', neighbors: 0, label: '2 × -CH₃ (δ 2.10, s, 6H)', desc: '대칭 구조로 인해 두 메틸기의 6개 수소가 화학적으로 완전히 동등하며 이웃 수소가 없어 날카로운 단일선 1개만 나타납니다.' }
+        ],
+        candidates: [
+          { name: '아세톤 (CH₃COCH₃)', correct: true, chem: 'CH₃–C(=O)–CH₃' },
+          { name: '프로판알 (CH₃CH₂CHO)', correct: false, chem: 'CH₃–CH₂–CH=O' },
+          { name: '알릴 알코올 (CH₂=CHCH₂OH)', correct: false, chem: 'CH₂=CH–CH₂–OH' },
+          { name: '옥세테인 (4원자 고리 에터)', correct: false, chem: 'cyclo-(CH₂)₃O' }
+        ],
+        assignment: 'IHD = 1이며 IR 1715 cm⁻¹의 강한 C=O 피크로 카보닐 화합물임을 알 수 있습니다. ¹H NMR에서 δ 2.10에 6H 단일선 단 하나만 나타나므로 대칭 구조인 아세톤이 정답입니다.'
+      },
+      {
+        id: 'ethyl_acetate',
+        name: '에틸 아세테이트 (Ethyl acetate)',
+        formula: 'C₄H₈O₂',
+        ihd: 1,
+        ihdHint: 'IHD = 1: 카보닐기(C=O) 1개 포함',
+        irPeaks: [
+          { cm: 2980, trans: 45, width: 40, bond: 'C–H (sp³) 신축', note: '포화 탄소-수소 결합 진동입니다.' },
+          { cm: 1740, trans: 10, width: 22, bond: '에스터 C=O 신축 진동', note: '일반 케톤(1715 cm⁻¹)보다 높은 1735–1750 cm⁻¹의 강한 피크는 에스터 카보닐의 특징입니다.' },
+          { cm: 1240, trans: 18, width: 35, bond: 'C–O 에스터 신축', note: '1050–1300 cm⁻¹ 영역에 강하게 나타나는 에스터의 C-O 신축 밴드입니다.' }
+        ],
+        nmrPeaks: [
+          { ppm: 1.26, int: '3H', mult: 'Triplet (삼중선)', neighbors: 2, label: '-OCH₂CH₃ (δ 1.26, t, 3H)', desc: '에톡시기의 말단 메틸기로 -OCH₂-(2H)에 의해 삼중선으로 갈라집니다.' },
+          { ppm: 2.04, int: '3H', mult: 'Singlet (단일선)', neighbors: 0, label: 'CH₃-C=O (δ 2.04, s, 3H)', desc: '카보닐 탄소에 직접 붙은 아세틸 메틸기로 이웃 수소가 없어 단일선입니다.' },
+          { ppm: 4.12, int: '2H', mult: 'Quartet (사중선)', neighbors: 3, label: '-O-CH₂-CH₃ (δ 4.12, q, 2H)', desc: '에스터 산소에 직접 결합하여 δ 4.1 ppm까지 크게 탈가리움(Deshielding)된 사중선입니다.' }
+        ],
+        candidates: [
+          { name: '에틸 아세테이트 (CH₃COOCH₂CH₃)', correct: true, chem: 'CH₃–C(=O)–O–CH₂CH₃' },
+          { name: '뷰티르산 (CH₃CH₂CH₂COOH)', correct: false, chem: 'CH₃CH₂CH₂–COOH' },
+          { name: '메틸 프로피오네이트 (CH₃CH₂COOCH₃)', correct: false, chem: 'CH₃CH₂–C(=O)–OCH₃' },
+          { name: '1,4-다이옥세인', correct: false, chem: 'cyclo-(CH₂CH₂O)₂' }
+        ],
+        assignment: 'IR 1740 cm⁻¹(에스터 C=O)와 1240 cm⁻¹(C-O)가 에스터임을 지시합니다. ¹H NMR에서 산소 옆에 -CH₂- 사중선(δ 4.12, 2H)이 있으므로 -OCH₂CH₃를 가진 에틸 아세테이트입니다.'
+      },
+      {
+        id: 'benzaldehyde',
+        name: '벤즈알데하이드 (Benzaldehyde)',
+        formula: 'C₇H₆O',
+        ihd: 5,
+        ihdHint: 'IHD = 5: 벤젠 고리(IHD = 4) + 카보닐 C=O(IHD = 1)',
+        irPeaks: [
+          { cm: 3060, trans: 60, width: 25, bond: '방향족 C–H (sp²) 신축', note: '3000 cm⁻¹ 왼쪽(3030–3080 cm⁻¹) 흡수는 불포화/방향족 C-H를 의미합니다.' },
+          { cm: 2820, trans: 48, width: 22, bond: '알데하이드 C–H Fermi 이중선 (1)', note: '알데하이드(-CHO) 특유의 2820 & 2720 cm⁻¹ 한 쌍의 피크 중 첫 번째입니다.' },
+          { cm: 2735, trans: 50, width: 20, bond: '알데하이드 C–H Fermi 이중선 (2)', note: '알데하이드 수소의 결정적 지문 피크입니다.' },
+          { cm: 1700, trans: 12, width: 20, bond: '공액 C=O 신축 진동', note: '벤젠 고리와 공액(Conjugation)되어 일반 케톤(1715)보다 낮은 1700 cm⁻¹로 이동했습니다.' },
+          { cm: 1600, trans: 35, width: 22, bond: '방향족 C=C 고리 신축', note: '1600 및 1500 cm⁻¹ 부근의 방향족 고리 골격 진동입니다.' }
+        ],
+        nmrPeaks: [
+          { ppm: 7.55, int: '3H', mult: 'Multiplet (다중선)', neighbors: 2, label: 'Meta & Para Ar-H (δ 7.55, m, 3H)', desc: '벤젠 고리의 메타(2H)와 파라(1H) 방향족 양성자입니다.' },
+          { ppm: 7.88, int: '2H', mult: 'Doublet (이중선)', neighbors: 1, label: 'Ortho Ar-H (δ 7.88, d, 2H)', desc: '전자 흡인성 카보닐기 바로 옆 오르토 위치 양성자 2개입니다.' },
+          { ppm: 10.02, int: '1H', mult: 'Singlet (단일선)', neighbors: 0, label: '-CHO 알데하이드 H (δ 10.02, s, 1H)', desc: '9.5–10.5 ppm 초저자장 영역에 나타나는 알데하이드 양성자의 고유 신호입니다.' }
+        ],
+        candidates: [
+          { name: '벤즈알데하이드 (C₆H₅CHO)', correct: true, chem: 'Ph–CH=O' },
+          { name: '벤조산 (C₆H₅COOH)', correct: false, chem: 'Ph–COOH' },
+          { name: '아세토페논 (C₆H₅COCH₃)', correct: false, chem: 'Ph–C(=O)–CH₃' },
+          { name: '페놀 + 폼알데하이드', correct: false, chem: 'HO–C₆H₄–CH₃' }
+        ],
+        assignment: 'IHD = 5에서 벤젠 고리(4) + C=O(1)를 즉시 유추할 수 있습니다. IR의 2820/2735 cm⁻¹ 이중선과 ¹H NMR의 δ 10.02(1H) 피크가 알데하이드(-CHO)임을 확정합니다.'
+      },
+      {
+        id: '2_butanone',
+        name: '2-뷰탄온 (2-Butanone · MEK)',
+        formula: 'C₄H₈O',
+        ihd: 1,
+        ihdHint: 'IHD = 1: 카보닐기(C=O) 1개 존재',
+        irPeaks: [
+          { cm: 2975, trans: 40, width: 40, bond: 'C–H (sp³) 신축', note: '알킬기 C-H 신축 밴드입니다.' },
+          { cm: 1715, trans: 11, width: 22, bond: '케톤 C=O 신축 진동', note: '1715 cm⁻¹의 강한 카보닐 흡수입니다.' }
+        ],
+        nmrPeaks: [
+          { ppm: 1.06, int: '3H', mult: 'Triplet (삼중선)', neighbors: 2, label: '-CH₂CH₃ (δ 1.06, t, 3H)', desc: '에틸기의 말단 메틸기로 인접 -CH₂-(2H)에 의해 삼중선으로 갈라집니다.' },
+          { ppm: 2.14, int: '3H', mult: 'Singlet (단일선)', neighbors: 0, label: 'CH₃-C=O (δ 2.14, s, 3H)', desc: '카보닐 탄소 반대편의 고립된 메틸기(3H) 단일선입니다.' },
+          { ppm: 2.45, int: '2H', mult: 'Quartet (사중선)', neighbors: 3, label: '-CH₂-C=O (δ 2.45, q, 2H)', desc: '카보닐기 옆 α-위치 메틸렌(2H)으로 -CH₃(3H)에 의해 사중선으로 갈라집니다.' }
+        ],
+        candidates: [
+          { name: '2-뷰탄온 (CH₃COCH₂CH₃)', correct: true, chem: 'CH₃–C(=O)–CH₂CH₃' },
+          { name: '뷰탄알 (CH₃CH₂CH₂CHO)', correct: false, chem: 'CH₃CH₂CH₂–CH=O' },
+          { name: '테트라하이드로퓨란 (THF)', correct: false, chem: 'cyclo-(CH₂)₄O' },
+          { name: '아이소뷰티르알데하이드', correct: false, chem: '(CH₃)₂CH–CH=O' }
+        ],
+        assignment: 'δ 9–10 ppm에 알데하이드 피크가 없으므로 뷰탄알이 제외됩니다. 카보닐기 한쪽의 CH₃ 단일선(δ 2.14, 3H)과 반대쪽 에틸기(t 3H + q 2H) 조합이 2-뷰탄온을 나타냅니다.'
+      },
+      {
+        id: '1_propanol',
+        name: '1-프로판올 (1-Propanol)',
+        formula: 'C₃H₈O',
+        ihd: 0,
+        ihdHint: 'IHD = 0: 포화 알코올 또는 에터',
+        irPeaks: [
+          { cm: 3340, trans: 20, width: 150, bond: 'O–H 신축 진동 (Broad)', note: '수소 결합된 알코올 -OH의 넓고 강한 피크입니다.' },
+          { cm: 2960, trans: 32, width: 45, bond: 'C–H (sp³) 신축', note: '프로필 사슬의 C-H 진동입니다.' },
+          { cm: 1060, trans: 28, width: 30, bond: '1° 알코올 C–O 신축', note: '1060 cm⁻¹ 부근의 C-O 단일결합 신축입니다.' }
+        ],
+        nmrPeaks: [
+          { ppm: 0.94, int: '3H', mult: 'Triplet (삼중선)', neighbors: 2, label: '-CH₃ (δ 0.94, t, 3H)', desc: '중앙 -CH₂-(2H)에 의해 삼중선으로 갈라진 말단 메틸기입니다.' },
+          { ppm: 1.58, int: '2H', mult: 'Sextet / Multiplet (육중선)', neighbors: 5, label: '-CH₂- (δ 1.58, sextet, 2H)', desc: '양옆에 -CH₃(3H)와 -CH₂O-(2H) 총 5개의 이웃 수소가 있어 5+1 = 6중선으로 갈라집니다.' },
+          { ppm: 2.40, int: '1H', mult: 'Singlet (단일선)', neighbors: 0, label: '-OH (δ 2.40, s, 1H)', desc: '하이드록실 양성자 신호입니다.' },
+          { ppm: 3.58, int: '2H', mult: 'Triplet (삼중선)', neighbors: 2, label: '-CH₂-OH (δ 3.58, t, 2H)', desc: '산소 옆 메틸렌으로 중앙 -CH₂-(2H)에 의해 삼중선으로 갈라집니다.' }
+        ],
+        candidates: [
+          { name: '1-프로판올 (CH₃CH₂CH₂OH)', correct: true, chem: 'CH₃–CH₂–CH₂–OH' },
+          { name: '2-프로판올 ((CH₃)₂CHOH)', correct: false, chem: '(CH₃)₂CH–OH' },
+          { name: '에틸 메틸 에터 (CH₃CH₂OCH₃)', correct: false, chem: 'CH₃CH₂–O–CH₃' },
+          { name: '프로피온산 (CH₃CH₂COOH)', correct: false, chem: 'CH₃CH₂–COOH' }
+        ],
+        assignment: '2-프로판올이라면 6H 이중선 + 1H 칠중선이 나오지만, 이 스펙트럼은 3H(t) : 2H(sextet) : 2H(t) : 1H(s) 비율이므로 직쇄형 1-프로판올입니다.'
+      },
+      {
+        id: 'acetophenone',
+        name: '아세토페논 (Acetophenone)',
+        formula: 'C₈H₈O',
+        ihd: 5,
+        ihdHint: 'IHD = 5: 벤젠 고리(4) + 카보닐기 C=O(1)',
+        irPeaks: [
+          { cm: 3065, trans: 62, width: 25, bond: '방향족 C–H (sp²) 신축', note: '벤젠 고리의 sp² C-H 흡수입니다.' },
+          { cm: 2960, trans: 65, width: 25, bond: '메틸 C–H (sp³) 신축', note: '아세틸 메틸기(-CH₃)의 포화 C-H 흡수입니다.' },
+          { cm: 1685, trans: 10, width: 22, bond: '방향족 공액 케톤 C=O', note: '방향족 고리와 공액되어 1685 cm⁻¹로 낮아진 강한 카보닐 흡수입니다.' },
+          { cm: 1598, trans: 30, width: 20, bond: '방향족 C=C 신축', note: '벤젠 고리 골격 흡수입니다.' }
+        ],
+        nmrPeaks: [
+          { ppm: 2.60, int: '3H', mult: 'Singlet (단일선)', neighbors: 0, label: '-COCH₃ (δ 2.60, s, 3H)', desc: '카보닐 탄소에 붙은 메틸기(3H)의 날카로운 단일선입니다.' },
+          { ppm: 7.48, int: '3H', mult: 'Multiplet (다중선)', neighbors: 2, label: 'Meta & Para Ar-H (δ 7.48, m, 3H)', desc: '메타 및 파라 위치 방향족 양성자 3개입니다.' },
+          { ppm: 7.96, int: '2H', mult: 'Doublet (이중선)', neighbors: 1, label: 'Ortho Ar-H (δ 7.96, d, 2H)', desc: '카보닐기의 비등방성 및 전자 흡인 효과로 저자장 이동한 오르토 양성자 2개입니다.' }
+        ],
+        candidates: [
+          { name: '아세토페논 (C₆H₅COCH₃)', correct: true, chem: 'Ph–C(=O)–CH₃' },
+          { name: '페닐아세트알데하이드 (C₆H₅CH₂CHO)', correct: false, chem: 'Ph–CH₂–CH=O' },
+          { name: '메틸 벤조에이트 (C₆H₅COOCH₃)', correct: false, chem: 'Ph–C(=O)–OCH₃' },
+          { name: 'p-메틸벤즈알데하이드', correct: false, chem: 'CH₃–C₆H₄–CH=O' }
+        ],
+        assignment: 'δ 2.60의 3H 단일선은 -COCH₃의 전형적인 위치입니다(메틸 벤조에이트의 -OCH₃는 δ 3.9 부근). 벤젠 고리(5H)와 아세틸기(3H)가 결합한 아세토페논입니다.'
+      },
+      {
+        id: 'propionic_acid',
+        name: '프로피온산 (Propanoic acid)',
+        formula: 'C₃H₆O₂',
+        ihd: 1,
+        ihdHint: 'IHD = 1: 카복실기(-COOH) 내 C=O 결합 1개',
+        irPeaks: [
+          { cm: 3000, trans: 18, width: 320, bond: '카복실산 O–H 초광폭 신축', note: '2500–3300 cm⁻¹ 전체를 덮는 매우 넓고 거친(Very broad) 이합체 O-H 흡수는 카복실산의 결정적 증거입니다!' },
+          { cm: 1712, trans: 10, width: 24, bond: '카복실산 C=O 신축', note: '이합체 수소 결합으로 인해 1710 cm⁻¹ 부근에 강하게 나타나는 C=O 밴드입니다.' },
+          { cm: 1240, trans: 32, width: 30, bond: 'C–O 신축 진동', note: '카복실산의 C-O 단일결합 흡수입니다.' }
+        ],
+        nmrPeaks: [
+          { ppm: 1.15, int: '3H', mult: 'Triplet (삼중선)', neighbors: 2, label: '-CH₃ (δ 1.15, t, 3H)', desc: '인접 -CH₂-(2H)에 의해 삼중선으로 갈라집니다.' },
+          { ppm: 2.38, int: '2H', mult: 'Quartet (사중선)', neighbors: 3, label: '-CH₂-COOH (δ 2.38, q, 2H)', desc: '카복실기 옆 α-메틸렌(2H)으로 -CH₃(3H)에 의해 사중선으로 갈라집니다.' },
+          { ppm: 11.45, int: '1H', mult: 'Singlet (단일선)', neighbors: 0, label: '-COOH 산성 양성자 (δ 11.45, s, 1H)', desc: '10.5–12.0 ppm 극저자장 영역에 나타나는 카복실산(-COOH) 양성자 고유 피크입니다.' }
+        ],
+        candidates: [
+          { name: '프로피온산 (CH₃CH₂COOH)', correct: true, chem: 'CH₃–CH₂–COOH' },
+          { name: '메틸 아세테이트 (CH₃COOCH₃)', correct: false, chem: 'CH₃–C(=O)–OCH₃' },
+          { name: '하이드록시아세톤 (HOCH₂COCH₃)', correct: false, chem: 'HO–CH₂–C(=O)–CH₃' },
+          { name: '1,3-다이옥솔레인', correct: false, chem: '5원자 고리 아세탈' }
+        ],
+        assignment: 'IR의 2500–3300 cm⁻¹ 초광폭 O-H 밴드와 ¹H NMR의 δ 11.45(1H) 신호는 카복실산(-COOH)만의 고유 지문이며, 나머지 에틸기(t 3H + q 2H)가 프로피온산임을 확정합니다.'
+      }
+    ];
+
+    let currentSpecIdx = 0;
+
+    function initSpectraLab() {
+      const sel = document.getElementById('specSampleSelect');
+      sel.innerHTML = SPECTRA_SAMPLES.map((s, i) => `<option value="${i}">시료 #${i + 1}: ${s.formula} (IHD=${s.ihd})</option>`).join('');
+      loadSpectrumSample(0);
+    }
+
+    function loadSpectrumSample(idx) {
+      currentSpecIdx = parseInt(idx);
+      document.getElementById('specSampleSelect').value = currentSpecIdx;
+      const sample = SPECTRA_SAMPLES[currentSpecIdx];
+
+      document.getElementById('specFormula').textContent = sample.formula;
+      document.getElementById('specIHD').textContent = sample.ihd;
+      document.getElementById('specIHDHint').textContent = sample.ihdHint;
+      document.getElementById('irTooltipBox').textContent = '피크 위에 마우스를 올리거나 클릭하면 해당 파수(cm⁻¹)의 작용기 진동 모드가 표시됩니다.';
+      document.getElementById('nmrZoomBox').textContent = 'NMR 피크를 클릭하면 적분비(Integration), 다중도(Multiplicity), n+1 규칙 해설이 표시됩니다.';
+      document.getElementById('specQuizStatus').textContent = '후보 선택 대기 중';
+      document.getElementById('specQuizStatus').className = 'text-xs font-bold px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500';
+      document.getElementById('specExplanationBox').classList.add('hidden');
+
+      renderSpectra();
+      renderSpecCandidates();
+    }
+
+    function randomUnknownSample() {
+      let next = Math.floor(Math.random() * SPECTRA_SAMPLES.length);
+      if (next === currentSpecIdx) next = (next + 1) % SPECTRA_SAMPLES.length;
+      loadSpectrumSample(next);
+    }
+
+    function renderSpectra() {
+      renderIRSvg();
+      renderNMRSvg();
+    }
+
+    function renderIRSvg() {
+      const svg = document.getElementById('irSvg');
+      const dark = isDarkMode();
+      const sample = SPECTRA_SAMPLES[currentSpecIdx];
+      const axisColor = dark ? '#475569' : '#94a3b8';
+      const textColor = dark ? '#cbd5e1' : '#334155';
+      const padL = 42, padR = 16, padT = 18, padB = 34;
+      const w = 540 - padL - padR;
+      const h = 240 - padT - padB;
+
+      // x축: 4000 cm^-1 (좌) -> 500 cm^-1 (우)
+      const cmToX = (cm) => padL + ((4000 - cm) / 3500) * w;
+      const transToY = (t) => padT + ((100 - t) / 100) * h;
+
+      let pts = [];
+      for (let cm = 4000; cm >= 500; cm -= 10) {
+        // 기본 바탕선 94% + 지문영역 잔진동
+        let trans = 94 - (cm < 1450 ? Math.abs(Math.sin(cm * 0.04)) * 12 : 0);
+        sample.irPeaks.forEach((p) => {
+          const drop = (94 - p.trans) * Math.exp(-Math.pow((cm - p.cm) / p.width, 2));
+          trans -= drop;
+        });
+        trans = Math.max(5, Math.min(98, trans));
+        pts.push(`${cmToX(cm).toFixed(1)},${transToY(trans).toFixed(1)}`);
+      }
+
+      let gridHtml = '';
+      [4000, 3500, 3000, 2500, 2000, 1500, 1000, 500].forEach((cm) => {
+        const gx = cmToX(cm);
+        gridHtml += `
+          <line x1="${gx}" y1="${padT}" x2="${gx}" y2="${padT + h}" stroke="${axisColor}" stroke-opacity="0.2" />
+          <text x="${gx}" y="${padT + h + 15}" text-anchor="middle" font-size="9.5" fill="${textColor}">${cm}</text>
+        `;
+      });
+
+      // 피크 인터랙티브 핫스팟 마커
+      const hotspots = sample.irPeaks.map((p, i) => {
+        const px = cmToX(p.cm);
+        const py = transToY(p.trans);
+        return `
+          <g class="cursor-pointer" onclick="showIRDetail(${i})" onmouseenter="showIRDetail(${i})">
+            <circle cx="${px}" cy="${py}" r="11" fill="#f43f5e" fill-opacity="0.18" />
+            <circle cx="${px}" cy="${py}" r="4.5" fill="#f43f5e" />
+            <text x="${px}" y="${Math.min(py + 16, padT + h - 4)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#f43f5e">${p.cm}</text>
+          </g>
+        `;
+      }).join('');
+
+      svg.innerHTML = `
+        ${gridHtml}
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + h}" stroke="${axisColor}" stroke-width="1.5" />
+        <line x1="${padL}" y1="${padT + h}" x2="${padL + w}" y2="${padT + h}" stroke="${axisColor}" stroke-width="1.5" />
+        <text x="12" y="${padT + h / 2}" transform="rotate(-90 12 ${padT + h / 2})" text-anchor="middle" font-size="9.5" font-weight="700" fill="${textColor}">투과도 (%T)</text>
+        <text x="${padL + w / 2}" y="235" text-anchor="middle" font-size="9.5" font-weight="700" fill="${textColor}">파수 Wavenumber (cm⁻¹)</text>
+        <polyline fill="none" stroke="#f43f5e" stroke-width="2" points="${pts.join(' ')}" />
+        ${hotspots}
+      `;
+    }
+
+    function showIRDetail(peakIdx) {
+      const p = SPECTRA_SAMPLES[currentSpecIdx].irPeaks[peakIdx];
+      document.getElementById('irTooltipBox').innerHTML = `
+        <strong>📍 ${p.cm} cm⁻¹ — ${p.bond}:</strong> ${p.note}
+      `;
+    }
+
+    function renderNMRSvg() {
+      const svg = document.getElementById('nmrSvg');
+      const dark = isDarkMode();
+      const sample = SPECTRA_SAMPLES[currentSpecIdx];
+      const axisColor = dark ? '#475569' : '#94a3b8';
+      const textColor = dark ? '#cbd5e1' : '#334155';
+      const padL = 24, padR = 24, padT = 26, padB = 34;
+      const w = 540 - padL - padR;
+      const h = 240 - padT - padB;
+      const baseY = padT + h;
+
+      // x축: 12 ppm (좌) -> 0 ppm (우)
+      const ppmToX = (ppm) => padL + ((12 - ppm) / 12) * w;
+
+      let gridHtml = '';
+      for (let p = 0; p <= 12; p++) {
+        const gx = ppmToX(p);
+        gridHtml += `
+          <line x1="${gx}" y1="${padT}" x2="${gx}" y2="${baseY}" stroke="${axisColor}" stroke-opacity="0.18" />
+          <text x="${gx}" y="${baseY + 15}" text-anchor="middle" font-size="9.5" fill="${textColor}">${p}</text>
+        `;
+      }
+
+      // 각 NMR 피크를 다중도(Pascal's triangle 비율)에 맞춰 날카로운 스파이크로 렌더링
+      const peaksHtml = sample.nmrPeaks.map((pk, idx) => {
+        const cx = ppmToX(pk.ppm);
+        const n = pk.neighbors;
+        const count = Math.min(n + 1, 6);
+        const pascal = [
+          [1],
+          [1, 1],
+          [1, 2, 1],
+          [1, 3, 3, 1],
+          [1, 4, 6, 4, 1],
+          [1, 3, 5, 5, 3, 1]
+        ][count - 1];
+        const maxVal = Math.max(...pascal);
+        const maxH = 115;
+        const spacing = 3.2;
+
+        let spikes = '';
+        pascal.forEach((v, i) => {
+          const sx = cx + (i - (count - 1) / 2) * spacing;
+          const sh = (v / maxVal) * maxH;
+          spikes += `<line x1="${sx}" y1="${baseY}" x2="${sx}" y2="${baseY - sh}" stroke="#0284c7" stroke-width="2" />`;
+        });
+
+        return `
+          <g class="cursor-pointer" onclick="showNMRDetail(${idx})">
+            <rect x="${cx - 16}" y="${baseY - maxH - 22}" width="32" height="${maxH + 22}" fill="transparent" />
+            ${spikes}
+            <text x="${cx}" y="${baseY - maxH - 8}" text-anchor="middle" font-size="10" font-weight="800" fill="#38bdf8">${pk.int}</text>
+            <text x="${cx}" y="${baseY - maxH - 20}" text-anchor="middle" font-size="9" font-weight="700" fill="${textColor}">δ ${pk.ppm}</text>
+          </g>
+        `;
+      }).join('');
+
+      svg.innerHTML = `
+        ${gridHtml}
+        <line x1="${padL}" y1="${baseY}" x2="${padL + w}" y2="${baseY}" stroke="${axisColor}" stroke-width="1.8" />
+        <!-- TMS 기준 피크 (0 ppm) -->
+        <line x1="${ppmToX(0)}" y1="${baseY}" x2="${ppmToX(0)}" y2="${baseY - 26}" stroke="#94a3b8" stroke-width="1.5" />
+        <text x="${ppmToX(0)}" y="${baseY - 30}" text-anchor="middle" font-size="8.5" fill="#94a3b8">TMS</text>
+        <text x="${padL + w / 2}" y="235" text-anchor="middle" font-size="9.5" font-weight="700" fill="${textColor}">화학적 이동 Chemical Shift δ (ppm)</text>
+        ${peaksHtml}
+      `;
+    }
+
+    function showNMRDetail(idx) {
+      const pk = SPECTRA_SAMPLES[currentSpecIdx].nmrPeaks[idx];
+      document.getElementById('nmrZoomBox').innerHTML = `
+        <strong>🔍 ${pk.label} · ${pk.mult}:</strong> 이웃한 비동등 양성자 수(n) = <strong>${pk.neighbors}개</strong> → (n + 1) 규칙에 따라 <strong>${pk.neighbors + 1}개</strong> 피크로 분열합니다. (${pk.desc})
+      `;
+    }
+
+    function renderSpecCandidates() {
+      const sample = SPECTRA_SAMPLES[currentSpecIdx];
+      const grid = document.getElementById('specCandidatesGrid');
+      grid.innerHTML = sample.candidates.map((cand, idx) => `
+        <button onclick="checkSpecAnswer(${idx})" class="spec-cand-btn p-4 rounded-2xl border-2 border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 hover:border-violet-500 text-left transition flex flex-col justify-between gap-2">
+          <div class="text-xs font-mono font-bold text-violet-500">후보 ${String.fromCharCode(65 + idx)}</div>
+          <div class="py-3 px-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center font-mono text-sm font-extrabold">
+            ${cand.chem}
+          </div>
+          <div class="text-xs font-bold text-slate-700 dark:text-slate-200">${cand.name}</div>
+        </button>
+      `).join('');
+    }
+
+    function checkSpecAnswer(candIdx) {
+      const sample = SPECTRA_SAMPLES[currentSpecIdx];
+      const chosen = sample.candidates[candIdx];
+      const statusBadge = document.getElementById('specQuizStatus');
+      const expBox = document.getElementById('specExplanationBox');
+
+      document.querySelectorAll('.spec-cand-btn').forEach((btn, i) => {
+        if (sample.candidates[i].correct) {
+          btn.className = 'spec-cand-btn p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-500/15 text-left transition flex flex-col justify-between gap-2';
+        } else if (i === candIdx) {
+          btn.className = 'spec-cand-btn p-4 rounded-2xl border-2 border-rose-500 bg-rose-500/15 text-left transition flex flex-col justify-between gap-2';
+        }
+      });
+
+      if (chosen.correct) {
+        statusBadge.textContent = '🎉 구조 규명 성공!';
+        statusBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-500';
+        expBox.className = 'p-4 rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 text-xs leading-relaxed';
+      } else {
+        statusBadge.textContent = '❌ 재분석 필요';
+        statusBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-rose-500/20 text-rose-500';
+        expBox.className = 'p-4 rounded-xl border border-rose-500/40 bg-rose-500/15 text-rose-900 dark:text-rose-200 text-xs leading-relaxed';
+      }
+
+      expBox.innerHTML = `<strong>[피크 귀속 및 종합 해설 — 정답: ${sample.name}]</strong><br/>${sample.assignment}`;
+      expBox.classList.remove('hidden');
+    }
+
+    // -------------------------------------------------------------------------
+    // 페이지 로드 시 전체 모듈 초기화
+    // -------------------------------------------------------------------------
+    window.onload = function () {
+      updateNewman();
+      initChairControls();
+      initRSProblems();
+      updateReactionLab();
+      updateAlkene();
+      updateEAS();
+      updateCarbonyl();
+      initSpectraLab();
+    };
+  </script>
+</body>
+</html>
