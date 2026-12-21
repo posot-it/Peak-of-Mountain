@@ -1,0 +1,44 @@
+@config "./tailwind.config.js";
+
+/* 페이지 전용 스타일 */
+body {
+  background-color: #F8FAFC;
+  color: #0F172A;
+  font-variant-numeric: tabular-nums;
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.28); border-radius: 9999px; }
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: #CBD5E1;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #0F766E;
+  cursor: pointer;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.25);
+  transition: transform 0.15s ease;
+}
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+.chem-svg text { user-select: none; font-family: 'Inter', sans-serif; }
+.predict-blur {
+  filter: blur(6px);
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Tailwind: CDN 시절처럼 페이지 스타일 뒤에 둡니다 (같은 우선순위면 Tailwind가 이김). */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

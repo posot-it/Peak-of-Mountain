@@ -1,0 +1,139 @@
+import { INSPECTORS } from './data/inspectors.js';
+import { MODULE_CONTENT } from './data/moduleContent.js';
+import { state, MODULE_ROOM_MAP, ROOMS } from './state.js';
+import { buildControls } from './controls.js';
+import { renderModule } from './render.js';
+
+// =========================================================================
+// NAVIGATION & UI CONTROL FUNCTIONS
+// =========================================================================
+function goHome() {
+  state.view = 'lobby';
+  document.getElementById('view-lobby').classList.remove('hidden');
+  document.getElementById('view-lab').classList.add('hidden');
+  updateTopNavHighlight('home');
+}
+
+function openModule(modId) {
+  state.view = 'lab';
+  state.moduleId = modId;
+  state.showGuide = false;
+  state.quizOpen = false;
+  state.quizAnswered = null;
+  state.inspector = null;
+
+  // Ensure 3A and 3B start mid-run and playing immediately
+  if (modId === '3A') {
+    state.m3A.time = 4.2;
+    state.m3A.isPlaying = true;
+  } else if (modId === '3B') {
+    state.m3B.time = 4.5;
+    state.m3B.isPlaying = true;
+  }
+
+  document.getElementById('view-lobby').classList.add('hidden');
+  document.getElementById('view-lab').classList.remove('hidden');
+
+  const roomKey = MODULE_ROOM_MAP[modId];
+  updateTopNavHighlight(roomKey);
+
+  const room = ROOMS[roomKey];
+  document.getElementById('lab-room-badge').textContent = room.badge;
+
+  // Render module switcher pills for this room
+  const pillsEl = document.getElementById('room-module-pills');
+  pillsEl.innerHTML = room.modules.map(m => `
+        <button class="module-pill ${m.id === modId ? 'active' : ''}" onclick="openModule('${m.id}')">${m.label}</button>
+      `).join('');
+
+  const content = MODULE_CONTENT[modId];
+  document.getElementById('module-heading').textContent = content.title;
+  document.getElementById('chart-title').textContent = content.chartTitle;
+
+  // Guide button reset
+  const gBtn = document.getElementById('guide-toggle-btn');
+  gBtn.classList.remove('active');
+  gBtn.textContent = '[해석 가이드 표시]';
+  document.getElementById('guide-summary-strip').classList.add('hidden');
+
+  // Reading Guide card
+  document.getElementById('reading-axes').innerHTML = content.axes.map(ax => `<span class="axis-pill">${ax}</span>`).join('');
+  document.getElementById('reading-points').innerHTML = content.points.map(pt => `<li>${pt}</li>`).join('');
+
+  // Equation & Theory
+  document.getElementById('core-equation').textContent = content.eq;
+  document.getElementById('core-theory-text').textContent = content.theory;
+
+  // Reset Inspector
+  document.getElementById('inspector-title').textContent = '부품 정밀 진단 · 장치 부위를 클릭하세요';
+  document.getElementById('inspector-desc').textContent = '위 실험 장치 도식에서 각 부품(광원, 컬럼, 전극, 검출기 등)을 클릭하면 물리·화학적 작동 원리와 수식이 표시됩니다.';
+  document.getElementById('inspector-eq').textContent = 'Click any apparatus part';
+
+  // Render Quiz
+  renderQuiz();
+
+  // Build Controls & Render Module
+  buildControls(modId);
+  renderModule();
+}
+
+function updateTopNavHighlight(activeKey) {
+  ['home', 'room1', 'room2', 'room3', 'room4'].forEach(k => {
+    const el = document.getElementById('nav-' + k);
+    if (el) el.classList.toggle('active', k === activeKey);
+  });
+}
+
+function inspectPart(partKey) {
+  const info = INSPECTORS[state.moduleId]?.[partKey];
+  if (!info) return;
+  state.inspector = partKey;
+  document.getElementById('inspector-title').textContent = '부품 정밀 진단 · ' + info.title;
+  document.getElementById('inspector-desc').textContent = info.desc;
+  document.getElementById('inspector-eq').textContent = info.eq;
+}
+
+function toggleChartGuide() {
+  state.showGuide = !state.showGuide;
+  const btn = document.getElementById('guide-toggle-btn');
+  btn.classList.toggle('active', state.showGuide);
+  btn.textContent = state.showGuide ? '[해석 가이드 숨기기]' : '[해석 가이드 표시]';
+  renderModule();
+}
+
+function toggleQuiz() {
+  state.quizOpen = !state.quizOpen;
+  document.getElementById('quiz-body').classList.toggle('hidden', !state.quizOpen);
+  document.getElementById('quiz-toggle-btn').textContent = state.quizOpen ? '문항 접기' : '문항 펼치기';
+}
+
+function renderQuiz() {
+  const qData = MODULE_CONTENT[state.moduleId].quiz;
+  document.getElementById('quiz-body').classList.toggle('hidden', !state.quizOpen);
+  document.getElementById('quiz-toggle-btn').textContent = state.quizOpen ? '문항 접기' : '문항 펼치기';
+  document.getElementById('quiz-question').textContent = 'Q. ' + qData.q;
+  document.getElementById('quiz-feedback').textContent = '';
+  document.getElementById('quiz-options').innerHTML = qData.opts.map((opt, idx) => `
+        <button class="quiz-opt" id="qopt-${idx}" onclick="answerQuiz(${idx})">${idx + 1}) ${opt}</button>
+      `).join('');
+}
+
+function answerQuiz(idx) {
+  const qData = MODULE_CONTENT[state.moduleId].quiz;
+  qData.opts.forEach((_, i) => {
+    const el = document.getElementById('qopt-' + i);
+    el.classList.remove('correct', 'wrong');
+    if (i === qData.ans) el.classList.add('correct');
+    else if (i === idx) el.classList.add('wrong');
+  });
+  document.getElementById('quiz-feedback').textContent = (idx === qData.ans ? '정답입니다! ' : '다시 확인해 보세요. ') + qData.exp;
+}
+
+export {
+  goHome,
+  openModule,
+  toggleChartGuide,
+  toggleQuiz,
+  answerQuiz,
+  inspectPart,
+};

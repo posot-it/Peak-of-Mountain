@@ -1,0 +1,6 @@
+@config "./tailwind.config.js";
+
+/* Tailwind: CDN 시절처럼 페이지 스타일 뒤에 둡니다 (같은 우선순위면 Tailwind가 이김). */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
