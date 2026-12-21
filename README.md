@@ -38,6 +38,7 @@ src/<페이지>/
   tailwind.config.js  페이지별 Tailwind 설정 (styles.css에서 @config로 지정)
   data/               문항·시료·커리큘럼 같은 데이터
   labs/, modules/     실험실(단원)별 코드
+  views/              실험실 화면 마크업 (유기화학: 실험실마다 파일 하나, main.js가 페이지에 넣음)
 ```
 
 - HTML의 `onclick="함수()"`에서 부르는 함수는 각 `main.js`에서 `window`에 연결합니다. 새 버튼을 추가하면 이 목록에도 넣어야 합니다.
