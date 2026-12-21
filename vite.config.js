@@ -4,6 +4,7 @@ import { defineConfig } from 'vite';
 
 // 페이지마다 index.html이 있는 멀티 페이지 사이트입니다.
 // 폴더 주소(/Organic-chemical/ 등)는 예전 GitHub Pages 때와 같게 유지합니다.
+// K-science 폴더는 따로 배포되는 별도 Vite 프로젝트라 여기서 빼고 빌드합니다.
 const pages = {
   main: 'index.html',
   physical: 'Physics-chemical/index.html',
@@ -11,8 +12,6 @@ const pages = {
   organic: 'Organic-chemical/index.html',
   inorganic: 'Inorganic-chemical/index.html',
   bio: 'Bio-chemical/index.html',
-  kScience: 'K-science/index.html',
-  kChem: 'K-science/chemical/index.html',
 };
 
 export default defineConfig({
