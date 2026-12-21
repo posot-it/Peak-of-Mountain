@@ -47,6 +47,5 @@ src/<페이지>/
 ## 배포
 
 빌드가 필요하므로 GitHub Pages에서 폴더를 그대로 여는 방식은 더 이상 동작하지 않습니다.
-Vercel에서 이 저장소로 새 프로젝트를 만들고 Root Directory를 비워 두면 Vite 프로젝트로 자동 인식됩니다.
-(기존 Vercel 프로젝트 `peak-of-mountain`, `peak-of-science-k-science`는 Root Directory가 `K-science`라 K-science 포털을 배포합니다.)
-배포 주소가 정해지면 각 `index.html`에 `og:url`을 추가해 주세요.
+Vercel 프로젝트 `peak-of-mountain-lab`(Root Directory 비움)이 이 프로젝트를 https://peak-of-mountain.vercel.app 에 배포합니다.
+`K-science/` 폴더는 Vercel 프로젝트 `peak-of-science-k-science`(Root Directory `K-science`)가 따로 배포합니다.
