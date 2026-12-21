@@ -38,12 +38,6 @@
           </div>
         </a>
       </div>
-
-      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-        <button onclick="openUrlModal()" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
-          배포 경로 · URL 설정
-        </button>
-      </div>
     </div>
   </header>
 
@@ -141,37 +135,6 @@
         <button id="modalEnterBtn" class="px-4 py-2 rounded-xl text-xs font-semibold btn-teal transition">
           실험실 입장하기 →
         </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== 모달 2: 배포 경로 · URL 설정 ==================== -->
-  <div id="urlModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target===this) closeUrlModal()">
-    <div class="card-hairline max-w-lg w-full p-6 space-y-4 shadow-xl">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-bold text-slate-900">전공 실험실 연결 경로(URL) 관리</h3>
-          <p class="text-xs text-slate-500 mt-0.5">각 전공 사이트의 상대 경로 또는 외부 배포 URL을 지정합니다.</p>
-        </div>
-        <button onclick="closeUrlModal()" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500 hover:bg-slate-100">✕</button>
-      </div>
-
-      <div id="urlInputsWrap" class="space-y-3">
-        <!-- JS로 4개 전공 URL 입력 필드 생성 -->
-      </div>
-
-      <div class="pt-2 flex items-center justify-between gap-2">
-        <button onclick="resetUrls()" class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-100">
-          기본 경로로 초기화
-        </button>
-        <div class="flex gap-2">
-          <button onclick="closeUrlModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">
-            취소
-          </button>
-          <button onclick="saveUrls()" class="px-4 py-2 rounded-xl text-xs font-semibold btn-teal transition">
-            저장하기
-          </button>
-        </div>
       </div>
     </div>
   </div>

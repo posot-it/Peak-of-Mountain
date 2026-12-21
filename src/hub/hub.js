@@ -2,21 +2,9 @@ import { DEFAULT_LAB_ROUTES, CHEM_MAJORS } from './data.js';
 
 let currentFilter = 'all';
 
-function getSavedUrls() {
-  try {
-    return JSON.parse(localStorage.getItem('chem_lab_urls') || '{}');
-  } catch (e) {
-    return {};
-  }
-}
-
 function enterWorkspace(labId) {
-  const savedUrls = getSavedUrls();
-  const targetUrl = savedUrls[labId] || DEFAULT_LAB_ROUTES[labId];
-  if (!targetUrl) {
-    alert('연결된 실험실 경로가 없습니다. 우측 상단 [배포 경로 · URL 설정]에서 주소를 입력해 주세요.');
-    return;
-  }
+  const targetUrl = DEFAULT_LAB_ROUTES[labId];
+  if (!targetUrl) return;
   window.location.href = targetUrl;
 }
 
@@ -97,4 +85,4 @@ function renderHubGrid() {
       `).join('');
 }
 
-export { enterWorkspace, getSavedUrls, renderHubGrid, setFilter };
+export { enterWorkspace, renderHubGrid, setFilter };
