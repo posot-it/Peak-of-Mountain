@@ -17,20 +17,22 @@ npm run lint
 
 ## 페이지
 
-| 주소 | 페이지 | 코드 |
-| --- | --- | --- |
-| `/` | 대학 화학 전공 실험실 허브 | `src/hub` |
-| `/Physics-chemical/` | 물리화학 전공 실험실 (React) | `src/physics` |
-| `/Analysis-chemical/` | 분석화학 전공 실험실 | `src/analysis` |
-| `/Organic-chemical/` | 유기화학 전공 실험실 | `src/organic` |
-| `/Inorganic-chemical/` | 무기화학 전공 실험실 | `src/inorganic` |
-| `/Bio-chemical/` | 생유기·생화학 입체 뷰어 | `src/bio` |
+| 주소 | 페이지 | HTML | 코드 |
+| --- | --- | --- | --- |
+| `/` | 대학 화학 전공 실험실 허브 | `pages/index.html` | `src/hub` |
+| `/Physics-chemical/` | 물리화학 전공 실험실 (React) | `pages/Physics-chemical/` | `src/physics` |
+| `/Analysis-chemical/` | 분석화학 전공 실험실 | `pages/Analysis-chemical/` | `src/analysis` |
+| `/Organic-chemical/` | 유기화학 전공 실험실 | `pages/Organic-chemical/` | `src/organic` |
+| `/Inorganic-chemical/` | 무기화학 전공 실험실 | `pages/Inorganic-chemical/` | `src/inorganic` |
+| `/Bio-chemical/` | 생유기·생화학 입체 뷰어 | `pages/Bio-chemical/` | `src/bio` |
 
 ## 구조
 
 ```
-index.html, <페이지 폴더>/index.html   마크업
-vite.config.js                         모든 페이지를 함께 빌드하는 설정
+pages/                                 사이트 루트: index.html, <페이지 폴더>/index.html (마크업 뼈대)
+src/                                   페이지별 코드 (HTML에서는 /src/... 로 불러옴)
+K-science/                             따로 배포되는 고등 과학 Vite 프로젝트
+vite.config.js                         모든 페이지를 함께 빌드하는 설정 (root = pages, 결과는 dist/)
 postcss.config.js, eslint.config.js
 src/<페이지>/
   main.js(x)          진입점: CSS 불러오기, onclick용 함수 연결, 첫 화면 초기화
