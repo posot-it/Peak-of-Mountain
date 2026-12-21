@@ -3,6 +3,6 @@ export default {
   // 원래 페이지는 Tailwind 기본 설정을 썼습니다.
   content: {
     relative: true,
-    files: ['../../index.html', './**/*.js'],
+    files: ['../../pages/index.html', './**/*.js'],
   },
 };
