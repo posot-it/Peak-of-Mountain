@@ -1,22 +1,25 @@
 import { Icon } from './Icon.jsx';
 
+// 도식 위 제목과 재생/정지 버튼.
+// PhysicalSchematic 안에서 정의하면 애니메이션으로 다시 그릴 때마다(40ms) 버튼이 새로 만들어져 클릭이 먹지 않아 밖으로 뺐습니다.
+const SchematicHeader = ({ tag, title, btnText, isPlaying, setIsPlaying }) => (
+  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+    <div>
+      <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700">{tag}</span>
+      <h3 className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">{title}</h3>
+    </div>
+    <button
+      onClick={() => setIsPlaying(!isPlaying)}
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-colors"
+    >
+      <Icon name={isPlaying ? "pause" : "play"} className="w-3.5 h-3.5 text-teal-700" />
+      {btnText}
+    </button>
+  </div>
+);
+
 /* ---------------- 고도화된 8개 단원 실험 상황 물리 도식 컴포넌트 ---------------- */
 function PhysicalSchematic({ moduleId, isPlaying, setIsPlaying, tick, p }) {
-  const HeaderBar = ({ tag, title, btnText }) => (
-    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-      <div>
-        <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700">{tag}</span>
-        <h3 className="text-sm sm:text-base font-bold text-slate-900 mt-0.5">{title}</h3>
-      </div>
-      <button
-        onClick={() => setIsPlaying(!isPlaying)}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 transition-colors"
-      >
-        <Icon name={isPlaying ? "pause" : "play"} className="w-3.5 h-3.5 text-teal-700" />
-        {btnText}
-      </button>
-    </div>
-  );
 
   /* 1A: 카르노 피스톤 열기관 */
   if (moduleId === "1A") {
@@ -30,7 +33,9 @@ function PhysicalSchematic({ moduleId, isPlaying, setIsPlaying, tick, p }) {
     const liquidHeight = isCoexist ? Math.min(34, (0.24 - vdwVm) * 180) : 0;
     return (
       <div className="bg-white border border-slate-200 rounded-xl p-5">
-        <HeaderBar
+        <SchematicHeader
+          isPlaying={isPlaying}
+          setIsPlaying={setIsPlaying}
           tag="실험 상황 물리 도식 · 실제 기체 배제부피(b) · 분자간 인력(a) · 액화 상전이"
           title={isCoexist ? `임계점 이하 압축 (T < T_c): 기액 공존 및 액적 응축 발생` : `단일 유체상: 배제부피(b)와 인력(a)의 경쟁 (Z = ${zFactor.toFixed(3)})`}
           btnText={isPlaying ? "분자 모션 정지" : "분자 모션 재생"}
@@ -105,7 +110,9 @@ function PhysicalSchematic({ moduleId, isPlaying, setIsPlaying, tick, p }) {
     const speedScale = Math.sqrt(mbT / 300) * Math.sqrt(28 / mbM);
     return (
       <div className="bg-white border border-slate-200 rounded-xl p-5">
-        <HeaderBar
+        <SchematicHeader
+          isPlaying={isPlaying}
+          setIsPlaying={setIsPlaying}
           tag="실험 상황 물리 도식 · 열운동 속력 분포와 활성화 장벽 유효 충돌"
           title={`온도 ${mbT} K · 몰질량 ${mbM} g/mol — 반응 장벽(v ≥ ${vBarrier} m/s) 돌파 분율 ${(fracAbove * 100).toFixed(1)}%`}
           btnText={isPlaying ? "입자 정지" : "입자 재생"}
@@ -160,7 +167,9 @@ function PhysicalSchematic({ moduleId, isPlaying, setIsPlaying, tick, p }) {
     const stirAngle = Math.sin(tick * 0.25) * 14;
     return (
       <div className="bg-white border border-slate-200 rounded-xl p-5">
-        <HeaderBar
+        <SchematicHeader
+          isPlaying={isPlaying}
+          setIsPlaying={setIsPlaying}
           tag="실험 상황 물리 도식 · 등온 교반 반응기 내 화학종 전환 (A → B → C)"
           title={`t = ${activeT.toFixed(1)} s 시점 조성 — [A] ${(activeCur.a * 100).toFixed(0)}% · [B] ${(activeCur.b * 100).toFixed(0)}% · [C] ${(activeCur.c * 100).toFixed(0)}%`}
           btnText={isPlaying ? "시간 정지" : "시간 진행"}
@@ -222,7 +231,9 @@ function PhysicalSchematic({ moduleId, isPlaying, setIsPlaying, tick, p }) {
     const { qn, boxL, En_eV, nodes, cosPhase } = p;
     return (
       <div className="bg-white border border-slate-200 rounded-xl p-5">
-        <HeaderBar
+        <SchematicHeader
+          isPlaying={isPlaying}
+          setIsPlaying={setIsPlaying}
           tag="실험 상황 물리 도식 · 무한 퍼텐셜 우물 속 정상파와 확률 구름"
           title={`양자수 n = ${qn} · 내부 마디(Node) ${nodes}개 · 고유 에너지 E_${qn} = ${En_eV.toFixed(2)} eV`}
           btnText={isPlaying ? "정상파 정지" : "정상파 진동"}
@@ -297,7 +308,9 @@ function PhysicalSchematic({ moduleId, isPlaying, setIsPlaying, tick, p }) {
     const rightTurnX = 198 + (yTurn / yRange) * 136;
     return (
       <div className="bg-white border border-slate-200 rounded-xl p-5">
-        <HeaderBar
+        <SchematicHeader
+          isPlaying={isPlaying}
+          setIsPlaying={setIsPlaying}
           tag="실험 상황 물리 도식 · 분자 신축 진동과 고전적 전환점 바깥 양자 터널링"
           title={`진동 양자수 v = ${qv} · 고전적 금지 영역(|x| > x₀) 양자 터널링 확률 ${(tunnelProb * 100).toFixed(1)}%`}
           btnText={isPlaying ? "진동 정지" : "진동 재생"}
@@ -362,7 +375,9 @@ function PhysicalSchematic({ moduleId, isPlaying, setIsPlaying, tick, p }) {
     const ePos = isPlaying ? (tick * 3.5) % 190 : 95;
     return (
       <div className="bg-white border border-slate-200 rounded-xl p-5">
-        <HeaderBar
+        <SchematicHeader
+          isPlaying={isPlaying}
+          setIsPlaying={setIsPlaying}
           tag="실험 상황 물리 도식 · 갈바니 전지 (Zn | Zn²⁺ || Cu²⁺ | Cu, n = 2)"
           title={isSpontaneous ? `자발적 전지 방전 진행 (E_cell = +${eCell.toFixed(3)} V, Δ_rG = ${dG_kJ.toFixed(1)} kJ/mol)` : `비자발적 역전위 상태 (E_cell = ${eCell.toFixed(3)} V, Δ_rG ≥ 0)`}
           btnText={isPlaying ? "전자 이동 정지" : "전자 이동 재생"}
@@ -422,7 +437,9 @@ function PhysicalSchematic({ moduleId, isPlaying, setIsPlaying, tick, p }) {
   const shift = isPlaying ? (tick * 2.2) % 44 : 22;
   return (
     <div className="bg-white border border-slate-200 rounded-xl p-5">
-      <HeaderBar
+      <SchematicHeader
+          isPlaying={isPlaying}
+          setIsPlaying={setIsPlaying}
         tag="실험 상황 물리 도식 · 전극–전해질 전기이중층 계면 전하 이동 동역학"
         title={`과전압 η = ${eta >= 0 ? `+${(eta * 1000).toFixed(0)}` : (eta * 1000).toFixed(0)} mV → 순전류 밀도 j = ${jNet.toFixed(2)} mA/cm²`}
         btnText={isPlaying ? "계면 모션 정지" : "계면 모션 재생"}

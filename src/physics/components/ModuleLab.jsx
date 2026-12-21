@@ -20,6 +20,11 @@ function ModuleLab({ moduleId, hideResults }) {
     return () => clearInterval(id);
   }, [isPlaying]);
 
+  // 단원을 바꾸면 모션은 다시 재생 상태로 시작합니다. (다른 단원에서 멈춘 상태가 이어지지 않도록)
+  useEffect(() => {
+    setIsPlaying(true);
+  }, [moduleId]);
+
   // 1A 상태: 카르노
   const [th, setTh] = useState(600);
   const [tc, setTc] = useState(300);
