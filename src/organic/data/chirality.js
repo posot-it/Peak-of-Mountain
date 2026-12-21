@@ -41,6 +41,42 @@ const RS_PROBLEMS = [
   }
 ];
 
+// 무한 랜덤 출제용 치환기 풀. score가 클수록 CIP 우선순위가 높습니다.
+// why: 우선순위 근거 (첫 원자의 원자번호, 같으면 그 원자에 붙은 원자 집합)
+const RS_SUBSTITUENTS = [
+  { sym: '–I', score: 100, why: '첫 원자 I (원자번호 53)' },
+  { sym: '–Br', score: 90, why: '첫 원자 Br (원자번호 35)' },
+  { sym: '–Cl', score: 80, why: '첫 원자 Cl (원자번호 17)' },
+  { sym: '–SH', score: 70, why: '첫 원자 S (원자번호 16)' },
+  { sym: '–F', score: 60, why: '첫 원자 F (원자번호 9)' },
+  { sym: '–OH', score: 50, why: '첫 원자 O (원자번호 8)' },
+  { sym: '–NH₂', score: 40, why: '첫 원자 N (원자번호 7)' },
+  { sym: '–COOH', score: 35, why: '첫 원자 C, 붙은 원자 (O, O, O)' },
+  { sym: '–CHO', score: 34, why: '첫 원자 C, 붙은 원자 (O, O, H) · 이중결합은 두 번 셈' },
+  { sym: '–CH₂OH', score: 33, why: '첫 원자 C, 붙은 원자 (O, H, H)' },
+  { sym: '–CH₂CH₃', score: 20, why: '첫 원자 C, 붙은 원자 (C, H, H)' },
+  { sym: '–CH₃', score: 10, why: '첫 원자 C, 붙은 원자 (H, H, H)' },
+  { sym: '–H', score: 0, why: '원자번호 1 (항상 최하위)' },
+];
+
+// 화면 그림의 네 자리를 3차원 방향으로 옮긴 값 (z가 +면 보는 사람 쪽 = 쐐기선)
+const RS_POSITION_VECTORS = {
+  top: [0, 1, 0],
+  left: [-0.9, -0.4, 0],
+  wedge: [0.5, -0.5, 0.7],
+  dash: [0.5, 0.15, -0.85],
+};
+
+const RS_POSITION_LABEL = {
+  top: '위 (실선)',
+  left: '왼쪽 (실선)',
+  wedge: '앞쪽 (쐐기선)',
+  dash: '뒤쪽 (점선)',
+};
+
 export {
   RS_PROBLEMS,
+  RS_SUBSTITUENTS,
+  RS_POSITION_VECTORS,
+  RS_POSITION_LABEL,
 };

@@ -1,4 +1,5 @@
 import './styles.css';
+import { mountLabViews } from './views/index.js';
 import {
   initLobby,
   backToLobby,
@@ -60,6 +61,14 @@ import {
   toggleResArrows,
   inspectResSite,
 } from './labs/acidity.js';
+import {
+  initAromaticityLab,
+  selectAromatic,
+  randomAromatic,
+  guessAromatic,
+} from './labs/aromaticity.js';
+import { initTLCLab, updateTLC, playTLC } from './labs/tlc.js';
+import { initLabQuizzes, answerLabQuiz, resetLabQuiz } from './labs/quiz.js';
 
 // HTML의 onclick 등 속성에서 부르는 함수는 전역(window)에 있어야 해서 따로 연결합니다.
 Object.assign(window, {
@@ -110,11 +119,21 @@ Object.assign(window, {
   trimRetroSteps,
   inspectFmoOrbital,
   inspectResSite,
+  selectAromatic,
+  randomAromatic,
+  guessAromatic,
+  updateTLC,
+  playTLC,
+  answerLabQuiz,
+  resetLabQuiz,
 });
 
 // -------------------------------------------------------------------------
 // 페이지 로드 시 전체 모듈 초기화
 // -------------------------------------------------------------------------
+// 실험실 화면 마크업을 먼저 넣어야 아래 초기화 함수들이 요소를 찾을 수 있습니다.
+mountLabViews();
+
 window.onload = function () {
   initLobby();
   updateNewman();
@@ -132,4 +151,7 @@ window.onload = function () {
   updateSigmatropic();
   initPkaLab();
   initResonanceLab();
+  initAromaticityLab();
+  initTLCLab();
+  initLabQuizzes();
 };
